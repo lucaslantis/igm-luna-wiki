@@ -9,6 +9,17 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `main` — Hide XP Books from Items UI & Search
+
+### What Changed
+- **Exclude XP Books from Visible Items (`index.html`):** Extended `visibleItems()` to hide the 5 XP Book items (`XP Book (Tier 1)`, `XP Book (Tier 2)`, `XP Book (Tier 3)`, `XP Book (Tier 10)`, `XP Book (Tier C)`) from the Items list, category/sub-filter tabs (`All`: `736`, `Consumable`: `106`, `Consumable → Other`: `5`), sidebar/Overview item counters (`741 -> 736`), and global search, while leaving `compendium.json` untouched and keeping all 751 `#item/<id>` routes working.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.10` to `igm-luna-wiki-offline-v2.1.11` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Remove non-obtainable/internal XP Book consumables from the browsable Items catalog and search results without modifying game data or breaking any direct item links.
+
+---
+
 ## `main` — Update Footer Credits & Add Mod Discord Link
 
 ### What Changed

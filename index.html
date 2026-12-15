@@ -192,7 +192,8 @@ const ITEM_SUBFILTERS={
   Armor:{label:'Armor Class',order:['Heavy Armor','Medium Armor','Light Armor'],fn:x=>x.slot||''},
   Consumable:{label:'Consumable Type',order:['Food','Potion','Egg','Other'],fn:x=>x.category==='Consumable'?'Other':(x.category||'Other')}
 };
-function visibleItems(){return (db?.items||[]).filter(x=>x.category!=='Upgrade');}
+const HIDDEN_ITEM_IDS=new Set(['XPBook1','XPBook2','XPBook3','XPBook10','XPBookC']);
+function visibleItems(){return (db?.items||[]).filter(x=>x.category!=='Upgrade'&&!HIDDEN_ITEM_IDS.has(x.id));}
 function itemTopCategory(x){return CONSUMABLE_CATS.has(x.category)?'Consumable':(x.category||'Misc');}
 const byId={item:new Map(),recipe:new Map(),enemy:new Map(),dungeon:new Map(),hero:new Map(),hidden:new Map(),pet:new Map()};
 const $=id=>document.getElementById(id);
