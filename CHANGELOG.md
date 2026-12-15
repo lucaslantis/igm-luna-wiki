@@ -9,6 +9,17 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `main` — Update Footer Credits & Add Mod Discord Link
+
+### What Changed
+- **Footer Credits & Discord Link (`index.html`):** Updated the global footer across all views to `IGM LunaV2.1 Wiki • Mod by LordKango • Wiki by Lantis (Base by Miku) • Mod Discord`, with `Mod Discord` styled as a crimson-accent external link (`https://discord.gg/QX7DCdetn`, `target="_blank" rel="noopener noreferrer"`) that wraps cleanly on mobile.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.9` to `igm-luna-wiki-offline-v2.1.10` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Properly credit the LunaV2.1 mod creator (LordKango), wiki maintainer (Lantis), and original base author (Miku), and give players direct one-click access to the official Mod Discord community.
+
+---
+
 ## `v2-1` — Reorganize Items Tabs & Add Weapon / Armor / Consumable Sub-Filters
 
 ### What Changed
