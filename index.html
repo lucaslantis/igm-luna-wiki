@@ -142,6 +142,10 @@ footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:
     <button class="navbtn" data-page="items"><span>✦ Items</span><span class="navcnt" id="cnt-items">–</span></button>
     <button class="navbtn" data-page="recipes"><span>⚒ Recipes</span><span class="navcnt" id="cnt-recipes">–</span></button>
     <button class="navbtn" data-page="pets"><span>◇ Pets</span><span class="navcnt" id="cnt-pets">–</span></button>
+    <button class="navbtn" data-page="doctrines"><span>❖ Doctrines</span><span class="navcnt" id="cnt-doctrines">–</span></button>
+    <button class="navbtn" data-page="achievements"><span>★ Achievements</span><span class="navcnt" id="cnt-achievements">–</span></button>
+    <button class="navbtn" data-page="statuses"><span>⚡ Status Effects</span><span class="navcnt" id="cnt-statuses">–</span></button>
+    <button class="navbtn" data-page="upgrades"><span>▲ Upgrades</span><span class="navcnt" id="cnt-upgrades">–</span></button>
   </nav>
   <main id="main"><div class="empty">Loading LunaV2.1 database…</div></main>
 </div>
@@ -237,6 +241,10 @@ function indexData(){
   setCnt('cnt-items',(db.items||[]).length);
   setCnt('cnt-recipes',(db.recipes||[]).length);
   setCnt('cnt-pets',(db.pets||[]).length);
+  setCnt('cnt-doctrines',(db.doctrine?.trees||[]).length);
+  setCnt('cnt-achievements',(db.achievements?.records||[]).length);
+  setCnt('cnt-statuses',(db.statusEffects||[]).length);
+  setCnt('cnt-upgrades',(db.upgrades||[]).length);
 }
 
 function renderHome(){
@@ -249,6 +257,11 @@ function renderHome(){
   const cItems=(db.items||[]).length;
   const cRecipes=(db.recipes||[]).length;
   const cPets=(db.pets||[]).length;
+  const cDoctrines=(db.doctrine?.trees||[]).length;
+  const cDocAbilities=(db.doctrine?.abilities||[]).length;
+  const cAch=(db.achievements?.records||[]).length;
+  const cStatuses=(db.statusEffects||[]).length;
+  const cUpgrades=(db.upgrades||[]).length;
   const cDungeons=(db.dungeons||[]).filter(d=>d.type==='Dungeon').length;
   const cRaids=(db.dungeons||[]).filter(d=>d.type==='Raid').length;
   const cBosses=(db.enemies||[]).filter(e=>e.isBoss).length;
@@ -260,7 +273,11 @@ function renderHome(){
     ['hidden','★',`Hidden Heroes (${cHidden})`,`All ${cHidden} Hidden Heroes with achievement clues, unlock rules, bosses, and kits.`],
     ['items','✦',`Items (${cItems})`,`Weapons, armor, accessories, materials, eggs & vials with full drop/recipe links.`],
     ['recipes','⚒',`Recipes (${cRecipes})`,`All ${cRecipes} verified crafting recipes with clickable ingredients and outputs.`],
-    ['pets','◇',`Pets (${cPets})`,`Pet identifiers (full pet expansion coming soon).`]
+    ['pets','◇',`Pets (${cPets})`,`All ${cPets} LunaV2.1 pets across 8 families with clickable eggs, traits, and scaling.`],
+    ['doctrines','❖',`Doctrines (${cDoctrines})`,`${cDoctrines} ascension Doctrine trees and ${cDocAbilities} abilities with point costs & tiers.`],
+    ['achievements','★',`Achievements (${cAch})`,`All ${cAch} vanilla & LunaV2.1 achievements with unlock conditions and gem rewards.`],
+    ['statuses','⚡',`Status Effects (${cStatuses})`,`All ${cStatuses} combat buffs and debuffs with icons and mechanics.`],
+    ['upgrades','▲',`Upgrades (${cUpgrades})`,`All ${cUpgrades} permanent Headquarters upgrades with gem costs and purchase caps.`]
   ];
 
   $('main').innerHTML=`
@@ -454,8 +471,61 @@ function renderHeroesTree(){
   }
 }
 
+function renderDoctrinesView(){
+  setActiveNav('doctrines');
+  lastListPage='doctrines';
+  const trees=db.doctrine?.trees||[];
+  const q=query.trim().toLowerCase();
+  const filtered=trees.filter(t=>{
+    if(!q)return true;
+    const hay=[t.name,t.id,t.description,t.shortDescription,t.unlockRequirement,...(t.abilities||[]).flatMap(a=>[a.name,a.description,a.effectSummary])].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  const totalAb=(db.doctrine?.abilities||[]).length;
+  const cardsHtml=filtered.length?filtered.map(t=>`
+    <div class="panel" style="margin-bottom:14px">
+      <div class="dhead" style="margin-bottom:12px">
+        ${imgTag(t.sprite,t.name,'thumb')}
+        <div class="dhead-info">
+          <div class="tags-row" style="margin-top:0">
+            <span class="tag">${esc(t.shortDescription||'Doctrine')}</span>
+            <span class="tag soft">${(t.abilities||[]).length} Abilities</span>
+          </div>
+          <h3 style="margin:6px 0 4px">${esc(t.name)}</h3>
+          <p style="margin:0 0 6px;color:#e5d2d8">${esc(t.description||'')}</p>
+          <small class="muted">${esc(t.unlockRequirement||'')}</small>
+        </div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>Icon</th><th>Ability</th><th>Tier / Cost</th><th>Effect</th></tr></thead><tbody>
+        ${(t.abilities||[]).map(a=>`<tr>
+          <td>${imgTag(a.sprite,a.name,'thumb-sm')}</td>
+          <td><b>${esc(a.name)}</b><div><code class="muted" style="font-size:11px">${esc(a.id)}</code></div></td>
+          <td><span class="tag soft">Tier ${esc(a.tier??1)}</span> <span class="tag gold">${esc(a.pointCost??1)} pt</span> <small class="muted">Max Lv.${esc(a.maxLevel??1)}</small></td>
+          <td class="muted">${esc(a.effectSummary||a.description||'')}</td>
+        </tr>`).join('')}
+      </tbody></table></div>
+    </div>`).join(''):'<div class="empty">No matching Doctrines or abilities found.</div>';
+
+  $('main').innerHTML=`
+    <div class="head"><div><h2>Doctrines</h2><p>All ${trees.length} LunaV2.1 ascension Doctrine trees and ${totalAb} abilities with point costs, tiers, and max-level scaling.</p></div><span class="tag">${filtered.length} / ${trees.length} TREES</span></div>
+    <div class="tools"><input id="localSearch" type="search" placeholder="Filter doctrines or abilities…" value="${esc(query)}"></div>
+    <div id="content">${cardsHtml}</div>
+    ${footer}`;
+
+  const inp=$('localSearch');
+  if(inp){
+    inp.addEventListener('input',e=>{
+      query=e.target.value;
+      renderDoctrinesView();
+      const el=$('localSearch');
+      if(el){el.focus();el.setSelectionRange(query.length,query.length);}
+    });
+  }
+}
+
 function renderList(pageKey){
   if(pageKey==='heroes'){renderHeroesTree();return;}
+  if(pageKey==='doctrines'){renderDoctrinesView();return;}
   setActiveNav(pageKey);
   lastListPage=pageKey;
   const cfg={
@@ -465,11 +535,14 @@ function renderList(pageKey){
     hidden:{key:'hiddenHeroes',detail:'hidden',title:'Hidden Heroes',desc:'Click any Hidden Hero to inspect unlock rules, boss encounter, traits, stats, and rank scaling.',filterFn:null},
     items:{key:'items',detail:'item',title:'Items',desc:'Click any item to inspect stats, crafting recipe, recipes it is used in, and exact monster/dungeon drops.',filterFn:x=>x.category||'Misc'},
     recipes:{key:'recipes',detail:'recipe',title:'Recipes',desc:'All verified LunaV2.1 crafting recipes. Click any recipe to view clickable ingredients and output item.',filterFn:null},
-    pets:{key:'pets',detail:'pet',title:'Pets',desc:'Recorded pet identifiers.',filterFn:null}
+    pets:{key:'pets',detail:'pet',title:'Pets',desc:'All LunaV2.1 pets across 8 families. Click any pet to inspect its egg source, guaranteed traits, and scaling.',filterFn:x=>x.familyName||x.family||'Other'},
+    achievements:{list:db.achievements?.records||[],detail:null,title:'Achievements',desc:'All vanilla and LunaV2.1 achievements with unlock conditions and gem rewards.',filterFn:x=>x.category||'Vanilla'},
+    statuses:{key:'statusEffects',detail:null,title:'Status Effects',desc:'All combat buffs and debuffs in LunaV2.1 with icons and effect descriptions.',filterFn:x=>x.type||'Buff'},
+    upgrades:{key:'upgrades',detail:null,title:'Upgrades',desc:'Permanent Headquarters upgrades with gem prices and purchase limits.',filterFn:x=>x.category||'Headquarters'}
   }[pageKey];
   if(!cfg){renderHome();return;}
 
-  const raw=db[cfg.key]||[];
+  const raw=cfg.list||(db[cfg.key]||[]);
   let pillsHtml='';
   if(cfg.filterFn){
     const cats=['All',...Array.from(new Set(raw.map(cfg.filterFn))).sort()];
@@ -483,7 +556,7 @@ function renderList(pageKey){
   const filtered=raw.filter(x=>{
     if(cfg.filterFn && activeFilter!=='All' && cfg.filterFn(x)!==activeFilter)return false;
     if(!q)return true;
-    const hay=[x.name,x.id,x.note,x.category,x.slot,x.branch,x.type,x.area,x.achievementTitle].filter(Boolean).join(' ').toLowerCase();
+    const hay=[x.name,x.id,x.note,x.description,x.unlockCondition,x.category,x.slot,x.branch,x.type,x.area,x.achievementTitle,x.familyName,x.eggName,x.rarity].filter(Boolean).join(' ').toLowerCase();
     return hay.includes(q);
   });
 
@@ -499,13 +572,21 @@ function renderList(pageKey){
         <div class="clue">${esc(h.clue||h.note||'')}</div>
       </a>`;
     }).join('')}</div>`:'<div class="empty">No matching hidden heroes.</div>';
+  }else if(pageKey==='achievements'){
+    content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Achievement</th><th>Category</th><th>Reward</th><th>Unlock Condition</th></tr></thead><tbody>${filtered.map(a=>`<tr>
+      <td><b>${esc(a.name||a.id)}</b><div><code class="muted" style="font-size:11px">${esc(a.id)}</code></div></td>
+      <td><span class="tag${a.category==='Vanilla'?' soft':''}">${esc(a.category||'Vanilla')}</span></td>
+      <td>${a.gemReward?`<span class="tag gold">${esc(a.gemReward)} Gems</span>`:'<span class="muted">—</span>'}</td>
+      <td class="muted">${esc(a.unlockCondition||a.description||'')}</td>
+    </tr>`).join('')}</tbody></table></div>`:'<div class="empty">No matching achievements found.</div>';
   }else if(!filtered.length){
     content='<div class="empty">No matching entries found.</div>';
   }else{
     content=`<div class="tablewrap"><table><thead><tr><th>Sprite</th><th>Name</th><th>Meta</th><th>Summary</th></tr></thead><tbody>${filtered.map(x=>{
       const img=imageFor(x,cfg.key);
-      const href=cfg.detail==='pet'?'':`#${cfg.detail}/${encodeURIComponent(x.id)}`;
+      const href=cfg.detail?`#${cfg.detail}/${encodeURIComponent(x.id)}`:'';
       let meta='';
+      let summary=x.note||x.description||'';
       if(pageKey==='items'){
         meta=`<span class="tag soft">${esc(x.category||'Item')}</span>${x.rarity==='Ultra Rare'?' <span class="tag gold">Ultra Rare</span>':''}`;
       }else if(pageKey==='heroes'){
@@ -516,12 +597,19 @@ function renderList(pageKey){
         meta=`<span class="tag${x.type==='Raid'?' boss':''}">${esc(x.type||'Area')}</span> <small class="muted">Party ${x.partySize||4}</small>`;
       }else if(pageKey==='recipes'){
         meta=`<span class="tag soft">${(x.ingredients||[]).length} ing.</span>`;
+      }else if(pageKey==='pets'){
+        meta=`<span class="tag${x.rarity==='Epic'?' gold':x.rarity==='Rare'?'':' soft'}">${esc(x.rarity||'Common')} (${esc(x.hatchChance??75)}%)</span> <span class="tag soft">${esc(x.familyName||x.family||'')}</span> <small class="muted">${esc(x.abilitySlots??2)} slots</small>`;
+        summary=x.description||'';
+      }else if(pageKey==='statuses'){
+        meta=`<span class="tag${x.negative?' boss':' soft'}">${esc(x.type||(x.negative?'Debuff':'Buff'))}</span>`;
+      }else if(pageKey==='upgrades'){
+        meta=`<span class="tag soft">${esc(x.category||'HQ')}</span> <span class="tag gold">${esc(x.gemPrice??0)} Gems</span>${x.maxPurchases?` <small class="muted">Max ${esc(x.maxPurchases)}×</small>`:''}`;
       }else{
         meta=`<code>${esc(x.id)}</code>`;
       }
       const rowAttr=href?` class="rowlink" onclick="go('${href}')"`:'';
-      const nameCell=href?`<a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div>`:`${esc(x.name||x.id)}`;
-      return `<tr${rowAttr}><td>${imgTag(img,x.name||x.id)}</td><td>${nameCell}</td><td>${meta}</td><td class="muted">${esc(x.note||'')}</td></tr>`;
+      const nameCell=href?`<a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div>`:`<b>${esc(x.name||x.id)}</b><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div>`;
+      return `<tr${rowAttr}><td>${imgTag(img,x.name||x.id)}</td><td>${nameCell}</td><td>${meta}</td><td class="muted">${esc(summary)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
 
@@ -624,7 +712,13 @@ function renderItemDetail(id){
       </tbody></table></div>
     </div>`:'';
 
-  const hatchesHtml=(it.hatchesInto&&it.hatchesInto.length)?`
+  const hatchesHtml=(it.hatchesPets&&it.hatchesPets.length)?`
+    <div class="section"><h3>◇ Hatches Into</h3><div class="chiplist">${it.hatchesPets.map(hp=>{
+      const p=byId.pet.get(hp.petId);
+      const pImg=imageFor(p||{id:hp.petId,name:hp.name},'pet');
+      return `<a class="chip" href="#pet/${encodeURIComponent(hp.petId)}">${imgTag(pImg,hp.name||hp.petId,'thumb-sm')}<div><b>${esc(hp.name||hp.petId)}</b><br><small>${esc(hp.rarity||'')} • ${esc(hp.chance)}%</small></div></a>`;
+    }).join('')}</div></div>`
+    :(it.hatchesInto&&it.hatchesInto.length)?`
     <div class="section"><h3>◇ Hatches Into</h3><div class="chiplist">${it.hatchesInto.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div></div>`:'';
 
   const effectsHtml=(it.effects&&it.effects.length)?`<div class="clue">${it.effects.map(e=>esc(e)).join(' • ')}</div>`:'';
@@ -894,6 +988,51 @@ function renderHiddenDetail(id){
     ${footer}`;
 }
 
+function renderPetDetail(id){
+  setActiveNav('pets');
+  const p=byId.pet.get(id);
+  if(!p){$('main').innerHTML=`${topBarHtml('pets','Pets')}<div class="empty">Pet <code>${esc(id)}</code> not found.</div>${footer}`;return;}
+  const img=imageFor(p,'pet');
+  const eggChip=p.eggItemId?itemChip(p.eggItemId,p.eggName||p.eggItemId,`Hatch rate: ${p.hatchChance??75}%`):'';
+  const traitsHtml=(p.guaranteedFirstAbilities&&p.guaranteedFirstAbilities.length)?`
+    <div class="section"><h3>✦ Guaranteed First Ability Pool</h3>
+      ${p.guaranteedFirstAbilities.map(a=>`<div class="skillcard">
+        <span class="tag">${esc(a.id)}</span>
+        <b style="margin-top:6px">${esc(a.name)}</b>
+        ${a.description?`<p>${esc(a.description)}</p>`:''}
+        ${a.scaling?`<div class="clue" style="margin-top:6px">${esc(a.scaling)}</div>`:''}
+      </div>`).join('')}
+    </div>`:'';
+
+  const siblings=(db.pets||[]).filter(x=>x.family===p.family&&x.id!==p.id);
+  const siblingsHtml=siblings.length?`
+    <div class="section"><h3>◇ Same Family (${esc(p.familyName||p.family)})</h3>
+      <div class="chiplist">${siblings.map(s=>`<a class="chip" href="#pet/${encodeURIComponent(s.id)}">${imgTag(imageFor(s,'pet'),s.name,'thumb-sm')}<div><b>${esc(s.name)}</b><br><small>${esc(s.rarity)} • ${esc(s.hatchChance)}% • ${esc(s.abilitySlots)} slots</small></div></a>`).join('')}</div>
+    </div>`:'';
+
+  $('main').innerHTML=`
+    ${topBarHtml('pets','Pets')}
+    <div class="dhead">
+      ${imgTag(img,p.name,'thumb-lg')}
+      <div class="dhead-info">
+        <div class="tags-row">
+          <span class="tag${p.rarity==='Epic'?' gold':p.rarity==='Rare'?'':' soft'}">${esc(p.rarity||'Common')}</span>
+          <span class="tag soft">${esc(p.familyName||p.family||'Pet')}</span>
+          <span class="tag soft">${esc(p.abilitySlots??2)} Ability Slots</span>
+          <span class="tag soft">${esc(p.hatchChance??75)}% Hatch Rate</span>
+        </div>
+        <h2>${esc(p.name)}</h2>
+        <code class="muted">${esc(p.id)}</code>
+        ${p.description?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(p.description)}</p>`:''}
+        ${p.scalingNote?`<div class="clue">${esc(p.scalingNote)}</div>`:''}
+      </div>
+    </div>
+    ${eggChip?`<div class="section"><h3>🥚 Hatched From Egg</h3><div class="chiplist">${eggChip}</div></div>`:''}
+    ${traitsHtml}
+    ${siblingsHtml}
+    ${footer}`;
+}
+
 function renderGlobalSearch(qStr){
   setActiveNav('');
   const q=qStr.trim().toLowerCase();
@@ -904,15 +1043,23 @@ function renderGlobalSearch(qStr){
     {label:'Monsters',list:db.enemies||[],route:'enemy',key:'enemies'},
     {label:'Areas & Raids',list:db.dungeons||[],route:'dungeon',key:'dungeons'},
     {label:'Classes',list:db.heroes||[],route:'hero',key:'heroes'},
-    {label:'Hidden Heroes',list:db.hiddenHeroes||[],route:'hidden',key:'hidden'}
+    {label:'Hidden Heroes',list:db.hiddenHeroes||[],route:'hidden',key:'hidden'},
+    {label:'Pets',list:db.pets||[],route:'pet',key:'pets'},
+    {label:'Doctrines',list:db.doctrine?.trees||[],page:'doctrines',key:'doctrine'},
+    {label:'Achievements',list:db.achievements?.records||[],page:'achievements',key:'achievements'},
+    {label:'Status Effects',list:db.statusEffects||[],page:'statuses',key:'statusEffects'},
+    {label:'Upgrades',list:db.upgrades||[],page:'upgrades',key:'upgrades'}
   ];
   let total=0;
   const sections=groups.map(g=>{
-    const hits=g.list.filter(x=>((x.name||'')+' '+(x.id||'')+' '+(x.note||'')).toLowerCase().includes(q));
+    const hits=g.list.filter(x=>((x.name||'')+' '+(x.id||'')+' '+(x.note||'')+' '+(x.description||'')+' '+(x.unlockCondition||'')).toLowerCase().includes(q));
     total+=hits.length;
     if(!hits.length)return '';
     return `<div class="section"><h3>${esc(g.label)} <span class="tag soft">${hits.length}</span></h3>
-      <div class="chiplist">${hits.slice(0,24).map(x=>`<a class="chip" href="#${g.route}/${encodeURIComponent(x.id)}">${imgTag(imageFor(x,g.key),x.name||x.id,'thumb-sm')}<div><b>${esc(x.name||x.id)}</b><br><small>${esc(x.category||x.type||x.branch||x.id)}</small></div></a>`).join('')}${hits.length>24?`<span class="tag soft">+${hits.length-24} more</span>`:''}</div>
+      <div class="chiplist">${hits.slice(0,24).map(x=>{
+        const href=g.route?`#${g.route}/${encodeURIComponent(x.id)}`:`#${g.page}`;
+        return `<a class="chip" href="${href}">${imgTag(imageFor(x,g.key),x.name||x.id,'thumb-sm')}<div><b>${esc(x.name||x.id)}</b><br><small>${esc(x.category||x.type||x.branch||x.familyName||x.id)}</small></div></a>`;
+      }).join('')}${hits.length>24?`<span class="tag soft">+${hits.length-24} more</span>`:''}</div>
     </div>`;
   }).join('');
 
@@ -935,10 +1082,11 @@ function renderFromHash(){
     if(kind==='dungeon'){renderDungeonDetail(id);window.scrollTo(0,0);return;}
     if(kind==='hero'){renderHeroDetail(id);window.scrollTo(0,0);return;}
     if(kind==='hidden'){renderHiddenDetail(id);window.scrollTo(0,0);return;}
+    if(kind==='pet'){renderPetDetail(id);window.scrollTo(0,0);return;}
   }
   const page=raw||'home';
   if(page==='home'){renderHome();}
-  else if(['areas','enemies','heroes','hidden','items','recipes','pets'].includes(page)){renderList(page);}
+  else if(['areas','enemies','heroes','hidden','items','recipes','pets','doctrines','achievements','statuses','upgrades'].includes(page)){renderList(page);}
   else{renderHome();}
   window.scrollTo(0,0);
 }
