@@ -187,6 +187,7 @@ footer a.footer-link:hover{color:#fff}
 <div class="shell">
   <nav>
     <div class="navlabel">WIKI DATABASE</div>
+    <button class="navbtn" data-page="changelog"><span>✎ Changelog</span></button>
     <button class="navbtn active" data-page="home"><span>⌂ Overview</span></button>
     <button class="navbtn" data-page="areas"><span>▦ Areas &amp; Raids</span><span class="navcnt" id="cnt-areas">–</span></button>
     <button class="navbtn" data-page="enemies"><span>♟ Monsters</span><span class="navcnt" id="cnt-enemies">–</span></button>
@@ -201,7 +202,7 @@ footer a.footer-link:hover{color:#fff}
 </div>
 <script>
 let db=null,catalog=[],query='',activeFilter='All',activeSubFilter='All',lastListPage='home';
-let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false;
+let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false,changelogTab='wiki';
 const BRANCH_ORDER=['Footman','Apprentice','Archer','Rogue','Outlander'];
 const ITEM_TAB_ORDER=['Weapon','Armor','Accessory','Consumable','Evo Vial','Material'];
 const CONSUMABLE_CATS=new Set(['Food','Potion','Egg','Consumable']);
@@ -1445,6 +1446,79 @@ function renderGlobalSearch(qStr){
     ${footer}`;
 }
 
+function renderChangelogView(){
+  setActiveNav('changelog');
+  lastListPage='changelog';
+  const tabsHtml=`<div class="pills">
+    <button class="pill${changelogTab==='wiki'?' active':''}" data-cltab="wiki">Wiki Changelog</button>
+    <button class="pill${changelogTab==='game'?' active':''}" data-cltab="game">Game Changelog</button>
+  </div>`;
+
+  const wikiHtml=`
+    <div class="panel" style="margin-bottom:14px">
+      <div class="tags-row" style="margin-top:0">
+        <span class="tag gold">FIRST RELEASE • V1.0</span>
+        <span class="tag soft">LUNAV2.1 EXPANSION</span>
+      </div>
+      <h3 style="font:600 22px Georgia,serif;margin:8px 0 6px;color:#fff2f4">What’s New vs. Miku’s Legacy Wiki</h3>
+      <p style="color:#e5d2d8;margin:0 0 12px">Built on top of Miku’s original crimson wiki base, <b>v1.0</b> expands the site into a complete, interconnected <b>Idle Guild Master — LunaV2.1</b> reference where every item, monster, area, class, and pet links directly together.</p>
+      <div class="chiplist">
+        <a class="chip" href="https://igm-luna-wiki-git-legacy-quan-7bb1.vercel.app" target="_blank" rel="noopener noreferrer"><div><b>Original Legacy Wiki Archive</b><br><small>Miku’s original base wiki</small></div></a>
+        <a class="chip" href="https://discord.gg/QX7DCdetn" target="_blank" rel="noopener noreferrer"><div><b>Join the Mod Discord</b><br><small>LunaV2.1 mod by LordKango</small></div></a>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <span class="tag">AREAS &amp; BESTIARY</span>
+        <b style="margin-top:8px">28 Areas &amp; Raids • 175 Monsters</b>
+        <small>Full coverage of all 13 Dungeons and 15 Raids (including complete endgame rosters for Snake Pits and Metropolis bathed in Yellow) plus all 175 Monsters and 28 Bosses with clickable inline drop chips.</small>
+      </div>
+      <div class="card">
+        <span class="tag">CLASSES &amp; HIDDEN HEROES</span>
+        <b style="margin-top:8px">182 Classes (T1–T10) &amp; 12 Hidden Heroes</b>
+        <small>Interactive branch trees with the full Tier 9 → Tier 10 Promotion Rune tree, ascension ranks (Plus 1–Plus 5), a Show All Skills toggle, and Hidden Heroes unified as the 6th branch with official Clues and an optional spoiler lock.</small>
+      </div>
+      <div class="card">
+        <span class="tag">ITEMS &amp; FARMING</span>
+        <b style="margin-top:8px">736 Items with Sub-Filters &amp; Drop Paths</b>
+        <small>Clean RPG tabs (Weapon, Armor, Accessory, Consumable, Evo Vial, Material) with Weapon/Armor/Consumable sub-filters, Drops In &amp; Dropped By panels, single-dungeon Farm Ingredients In shortcuts, and HQ Upgrades &amp; XP Books cleared out.</small>
+      </div>
+      <div class="card">
+        <span class="tag">PETS &amp; DOCTRINES</span>
+        <b style="margin-top:8px">24 Pets &amp; 8 Ascension Doctrines</b>
+        <small>Dedicated pet pages with clickable egg sources, hatch rates, and Guaranteed First Ability Pool pills in the list view, alongside all 8 Doctrine trees and 40 abilities with point costs and max-level scaling.</small>
+      </div>
+      <div class="card">
+        <span class="tag">PROGRESSION &amp; COMBAT</span>
+        <b style="margin-top:8px">68 Achievements &amp; 37 Status Effects</b>
+        <small>Unified General &amp; Hidden Hero Achievements list with gem rewards, plus the authoritative in-game Toxicology Status Effects reference with icons, Buff/Debuff/Stackable/Persists tags, and full explanations.</small>
+      </div>
+      <div class="card">
+        <span class="tag">CREDITS &amp; NAVIGATION</span>
+        <b style="margin-top:8px">Expanded by Lantis (Base by Miku)</b>
+        <small>Streamlined sidebar navigation, instant global search across every category, offline support, and direct links to the LunaV2.1 Mod Discord (mod by LordKango).</small>
+      </div>
+    </div>`;
+
+  const gameHtml=`
+    <div class="panel" style="text-align:center;padding:34px 20px">
+      <span class="tag gold">LUNAV2.1 MOD PATCH NOTES</span>
+      <h3 style="font:600 24px Georgia,serif;margin:12px 0 8px;color:#fff2f4">Updating…</h3>
+      <p style="color:#d8c4cc;max-width:520px;margin:0 auto 14px">LunaV2.1 game patch notes are currently being compiled and will be added here soon.</p>
+      <a class="chip" href="https://discord.gg/QX7DCdetn" target="_blank" rel="noopener noreferrer"><div><b>Check the Mod Discord for latest updates</b><br><small>LunaV2.1 Mod by LordKango</small></div></a>
+    </div>`;
+
+  $('main').innerHTML=`
+    <div class="head"><div><h2>Changelog</h2><p>Wiki release highlights and LunaV2.1 game patch notes.</p></div><span class="tag">V1.0 RELEASE</span></div>
+    ${tabsHtml}
+    ${changelogTab==='wiki'?wikiHtml:gameHtml}
+    ${footer}`;
+
+  document.querySelectorAll('.pill[data-cltab]').forEach(btn=>{
+    btn.addEventListener('click',()=>{changelogTab=btn.dataset.cltab;renderChangelogView();});
+  });
+}
+
 function renderFromHash(){
   if(!db)return;
   const raw=(location.hash||'#home').slice(1);
@@ -1462,6 +1536,7 @@ function renderFromHash(){
   }
   const page=raw||'home';
   if(page==='home'){renderHome();}
+  else if(page==='changelog'){renderChangelogView();}
   else if(page==='hidden'||page==='hidden-heroes'){selectedBranch='__hidden__';renderHeroesTree();}
   else if(['areas','enemies','heroes','items','recipes','pets','doctrines','achievements','statuses'].includes(page)){renderList(page);}
   else{renderHome();}
