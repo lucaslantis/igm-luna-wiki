@@ -304,7 +304,7 @@ function renderHome(){
     ['recipes','⚒',`Recipes (${cRecipes})`,`All ${cRecipes} verified crafting recipes with clickable ingredients and outputs.`],
     ['pets','◇',`Pets (${cPets})`,`All ${cPets} LunaV2.1 pets across 8 families with clickable eggs, traits, and scaling.`],
     ['doctrines','❖',`Doctrines (${cDoctrines})`,`${cDoctrines} ascension Doctrine trees and ${cDocAbilities} abilities with point costs & tiers.`],
-    ['achievements','★',`Achievements (${cAch})`,`All ${cAch} vanilla & LunaV2.1 achievements with unlock conditions and gem rewards.`],
+    ['achievements','★',`Achievements (${cAch})`,`All ${cAch} General & Hidden Hero achievements with unlock conditions and gem rewards.`],
     ['statuses','⚡',`Status Effects (${cStatuses})`,`All ${cStatuses} combat buffs and debuffs with icons and mechanics.`],
     ['upgrades','▲',`Upgrades (${cUpgrades})`,`All ${cUpgrades} permanent Headquarters upgrades with gem costs and purchase caps.`]
   ];
@@ -557,7 +557,7 @@ function renderDoctrinesView(){
       <div class="tablewrap"><table><thead><tr><th>Icon</th><th>Ability</th><th>Tier / Cost</th><th>Effect</th></tr></thead><tbody>
         ${(t.abilities||[]).map(a=>`<tr>
           <td>${imgTag(a.sprite,a.name,'thumb-sm')}</td>
-          <td><b>${esc(a.name)}</b><div><code class="muted" style="font-size:11px">${esc(a.id)}</code></div></td>
+          <td><b>${esc(a.name)}</b></td>
           <td><span class="tag soft">Tier ${esc(a.tier??1)}</span> <span class="tag gold">${esc(a.pointCost??1)} pt</span> <small class="muted">Max Lv.${esc(a.maxLevel??1)}</small></td>
           <td class="muted">${esc(a.effectSummary||a.description||'')}</td>
         </tr>`).join('')}
@@ -594,7 +594,7 @@ function renderList(pageKey){
     items:{key:'items',detail:'item',title:'Items',desc:'Click any item to inspect stats, crafting recipe, recipes it is used in, and exact monster/dungeon drops.',filterFn:x=>x.category||'Misc'},
     recipes:{key:'recipes',detail:'recipe',title:'Recipes',desc:'All verified LunaV2.1 crafting recipes. Click any recipe to view clickable ingredients and output item.',filterFn:null},
     pets:{key:'pets',detail:'pet',title:'Pets',desc:'All LunaV2.1 pets across 8 families. Click any pet to inspect its egg source, guaranteed traits, and scaling.',filterFn:x=>x.familyName||x.family||'Other'},
-    achievements:{list:db.achievements?.records||[],detail:null,title:'Achievements',desc:'All vanilla and LunaV2.1 achievements with unlock conditions and gem rewards.',filterFn:x=>x.category||'Vanilla'},
+    achievements:{list:db.achievements?.records||[],detail:null,title:'Achievements',desc:'All LunaV2.1 achievements with unlock conditions and gem rewards.',filterFn:x=>x.category==='Hidden Hero'?'Hidden Hero':'General'},
     statuses:{key:'statusEffects',detail:null,title:'Status Effects (Toxicology)',desc:'Authoritative in-game Toxicology reference — exact order, icons, Buff/Debuff tags, and full mechanical explanations.',filterFn:x=>x.type||'Buff'},
     upgrades:{key:'upgrades',detail:null,title:'Upgrades',desc:'Permanent Headquarters upgrades with gem prices and purchase limits.',filterFn:x=>x.category||'Headquarters'}
   }[pageKey];
@@ -632,12 +632,15 @@ function renderList(pageKey){
       </a>`;
     }).join('')}</div>`:'<div class="empty">No matching hidden heroes.</div>';
   }else if(pageKey==='achievements'){
-    content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Achievement</th><th>Category</th><th>Reward</th><th>Unlock Condition</th></tr></thead><tbody>${filtered.map(a=>`<tr>
-      <td><b>${esc(a.name||a.id)}</b><div><code class="muted" style="font-size:11px">${esc(a.id)}</code></div></td>
-      <td><span class="tag${a.category==='Vanilla'?' soft':''}">${esc(a.category||'Vanilla')}</span></td>
+    content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Achievement</th><th>Category</th><th>Reward</th><th>Unlock Condition</th></tr></thead><tbody>${filtered.map(a=>{
+      const achCat=a.category==='Hidden Hero'?'Hidden Hero':'General';
+      return `<tr>
+      <td><b>${esc(a.name||a.id)}</b></td>
+      <td><span class="tag${achCat==='Hidden Hero'?' gold':' soft'}">${esc(achCat)}</span></td>
       <td>${a.gemReward?`<span class="tag gold">${esc(a.gemReward)} Gems</span>`:'<span class="muted">—</span>'}</td>
       <td class="muted">${esc(a.unlockCondition||a.description||'')}</td>
-    </tr>`).join('')}</tbody></table></div>`:'<div class="empty">No matching achievements found.</div>';
+    </tr>`;
+    }).join('')}</tbody></table></div>`:'<div class="empty">No matching achievements found.</div>';
   }else if(pageKey==='statuses'){
     content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Icon</th><th>Status Effect</th><th>Type &amp; Traits</th><th>Toxicology Explanation</th></tr></thead><tbody>${filtered.map(x=>{
       const img=imageFor(x,'statusEffects');
@@ -648,7 +651,7 @@ function renderList(pageKey){
       ].filter(Boolean).join(' ');
       return `<tr>
         <td>${img?`<img loading="lazy" class="thumb" style="image-rendering:pixelated" src="${esc(img)}" alt="${esc(x.name||x.id)}">`:'<span class="muted">—</span>'}</td>
-        <td><b>${esc(x.name||x.id)}</b><div><code class="muted" style="font-size:11px">#${esc(x.order||'')} ${esc(x.id)}</code></div></td>
+        <td><b>${esc(x.name||x.id)}</b></td>
         <td><div class="tags-row" style="margin:0">${badges}</div></td>
         <td style="color:#ecdbe0;line-height:1.5;min-width:260px">${esc(x.description||'')}</td>
       </tr>`;
@@ -663,7 +666,7 @@ function renderList(pageKey){
         const tip=fmtPetText(a.description||a.scaling||'');
         return `<span class="skill-pill passive-sk" title="${esc(tip)}">${esc(a.name||a.id)}</span>`;
       }).join('')}</div><small class="muted" style="line-height:1.35">${abs.map(a=>`<b>${esc(a.name||a.id)}:</b> ${esc(fmtPetText(a.description||a.scaling||''))}`).join(' • ')}</small></div>`:'<span class="muted">—</span>';
-      return `<tr class="rowlink" onclick="go('${href}')"><td>${imgTag(img,x.name||x.id)}</td><td><a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div></td><td>${meta}</td><td>${poolHtml}</td></tr>`;
+      return `<tr class="rowlink" onclick="go('${href}')"><td>${imgTag(img,x.name||x.id)}</td><td><a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a></td><td>${meta}</td><td>${poolHtml}</td></tr>`;
     }).join('')}</tbody></table></div>`:'<div class="empty">No matching pets found.</div>';
   }else if(!filtered.length){
     content='<div class="empty">No matching entries found.</div>';
@@ -691,10 +694,10 @@ function renderList(pageKey){
       }else if(pageKey==='upgrades'){
         meta=`<span class="tag soft">${esc(x.category||'HQ')}</span> <span class="tag gold">${esc(x.gemPrice??0)} Gems</span>${x.maxPurchases?` <small class="muted">Max ${esc(x.maxPurchases)}×</small>`:''}`;
       }else{
-        meta=`<code>${esc(x.id)}</code>`;
+        meta='';
       }
       const rowAttr=href?` class="rowlink" onclick="go('${href}')"`:'';
-      const nameCell=href?`<a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div>`:`<b>${esc(x.name||x.id)}</b><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div>`;
+      const nameCell=href?`<a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a>`:`<b>${esc(x.name||x.id)}</b>`;
       return `<tr${rowAttr}><td>${imgTag(img,x.name||x.id)}</td><td>${nameCell}</td><td>${meta}</td><td class="muted">${esc(summary)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
@@ -758,7 +761,7 @@ function renderItemDetail(id){
     <div class="section"><h3>⚒ Crafted From</h3>
       ${it.craftedFrom.map(r=>`<div class="panel" style="margin-bottom:10px">
         <div class="tags-row" style="margin-top:0">
-          <a class="tag" href="#recipe/${encodeURIComponent(r.recipeId)}">Recipe: ${esc(r.recipeId)}</a>
+          <a class="tag" href="#recipe/${encodeURIComponent(r.recipeId)}">View Recipe</a>
           <span class="tag soft">Cost: ${esc(r.craftingCost??0)} Gold</span>
           ${r.workshopReq?`<span class="tag soft">Workshop: ${esc(r.workshopReq)}</span>`:''}
         </div>
@@ -821,7 +824,6 @@ function renderItemDetail(id){
           <span class="tag soft">Sell: ${esc(it.sellValue??0)} Gold</span>
         </div>
         <h2>${esc(it.name)}</h2>
-        <code class="muted">${esc(it.id)}</code>
         ${it.description?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(it.description)}</p>`:''}
         ${effectsHtml}
         ${statGridHtml(it.stats)}
@@ -849,7 +851,6 @@ function renderRecipeDetail(id){
           ${r.workshopReq?`<span class="tag soft">Workshop: ${esc(r.workshopReq)}</span>`:''}
         </div>
         <h2>${esc(r.name)}</h2>
-        <code class="muted">${esc(r.id)}</code>
         <div style="margin-top:12px">${itemChip(r.outputItemId,r.outputName,'Inspect Output Item →')}</div>
       </div>
     </div>
@@ -908,7 +909,6 @@ function renderEnemyDetail(id){
           ${en.stats?.xp?`<span class="tag gold">${esc(en.stats.xp)} XP</span>`:''}
         </div>
         <h2>${esc(en.name)}</h2>
-        <code class="muted">${esc(en.id)}</code>
         ${en.description?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(en.description)}</p>`:''}
         ${statGridHtml(en.stats)}
       </div>
@@ -984,7 +984,6 @@ function renderDungeonDetail(id){
           ${dg.darkness?`<span class="tag soft">Darkness: ${esc(dg.darkness)}</span>`:''}
         </div>
         <h2>${esc(dg.name)}</h2>
-        <code class="muted">${esc(dg.id)}</code>
         ${dg.unlockCondition?`<div class="clue">${esc(dg.unlockCondition)}</div>`:''}
       </div>
     </div>
@@ -1007,7 +1006,7 @@ function ascensionsHtml(ascs){
         const dObj=a.statDeltas||a.baseStats||{};
         const dStr=Object.entries(dObj).map(([k,v])=>`${STAT_LABELS[k]||k} ${a.statDeltas?'+':''}${v}`).join(', ')||'—';
         const sk=[a.activeSkillId,a.passiveSkillId].filter(Boolean).join(', ');
-        return `<tr><td><b>+${esc(a.rank)}</b> <code class="muted">${esc(a.id)}</code></td><td>${esc(a.maxLevel??'—')}</td><td>${esc(dStr)}${sk?`<div class="muted" style="font-size:11px">Skills: ${esc(sk)}</div>`:''}</td></tr>`;
+        return `<tr><td><b>Rank +${esc(a.rank)}</b></td><td>${esc(a.maxLevel??'—')}</td><td>${esc(dStr)}</td></tr>`;
       }).join('')}
     </tbody></table></div>
   </div>`;
@@ -1052,7 +1051,6 @@ function renderHeroDetail(id){
           <span class="tag soft">Acc. Slots: ${esc(eq.accessorySlots??1)}</span>
         </div>
         <h2>${esc(h.name)}</h2>
-        <code class="muted">${esc(h.id)}</code>
         ${h.description?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(h.description)}</p>`:''}
         ${statGridHtml(h.baseStats)}
       </div>
@@ -1086,7 +1084,6 @@ function renderHiddenDetail(id){
           <span class="tag soft">Acc. Slots: ${esc(eq.accessorySlots??2)}</span>
         </div>
         <h2>${esc(h.name)}</h2>
-        <code class="muted">${esc(h.id)}</code>
         ${h.note?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(h.note)}</p>`:''}
         ${statGridHtml(h.baseStats)}
       </div>
@@ -1113,7 +1110,7 @@ function renderPetDetail(id){
   const traitsHtml=(p.guaranteedFirstAbilities&&p.guaranteedFirstAbilities.length)?`
     <div class="section"><h3>✦ Guaranteed First Ability Pool</h3>
       ${p.guaranteedFirstAbilities.map(a=>`<div class="skillcard">
-        <span class="tag">${esc(a.id)}</span>
+        <span class="tag soft">Slot 1 Guaranteed</span>
         <b style="margin-top:6px">${esc(a.name)}</b>
         ${a.description?`<p>${esc(fmtPetText(a.description))}</p>`:''}
         ${a.scaling?`<div class="clue" style="margin-top:6px">${esc(a.scaling)}</div>`:''}
@@ -1138,7 +1135,6 @@ function renderPetDetail(id){
           <span class="tag soft">${esc(p.hatchChance??75)}% Hatch Rate</span>
         </div>
         <h2>${esc(p.name)}</h2>
-        <code class="muted">${esc(p.id)}</code>
         ${p.description?`<p style="color:#e5d2d8;margin:10px 0 6px">${esc(p.description)}</p>`:''}
         ${p.scalingNote?`<div class="clue">${esc(p.scalingNote)}</div>`:''}
       </div>
@@ -1174,7 +1170,8 @@ function renderGlobalSearch(qStr){
     return `<div class="section"><h3>${esc(g.label)} <span class="tag soft">${hits.length}</span></h3>
       <div class="chiplist">${hits.slice(0,24).map(x=>{
         const href=g.route?`#${g.route}/${encodeURIComponent(x.id)}`:`#${g.page}`;
-        return `<a class="chip" href="${href}">${imgTag(imageFor(x,g.key),x.name||x.id,'thumb-sm')}<div><b>${esc(x.name||x.id)}</b><br><small>${esc(x.category||x.type||x.branch||x.familyName||x.id)}</small></div></a>`;
+        const sub=g.key==='achievements'?(x.category==='Hidden Hero'?'Hidden Hero':'General'):(x.category||x.type||x.branch||x.familyName||g.label);
+        return `<a class="chip" href="${href}">${imgTag(imageFor(x,g.key),x.name||x.id,'thumb-sm')}<div><b>${esc(x.name||x.id)}</b><br><small>${esc(sub)}</small></div></a>`;
       }).join('')}${hits.length>24?`<span class="tag soft">+${hits.length-24} more</span>`:''}</div>
     </div>`;
   }).join('');

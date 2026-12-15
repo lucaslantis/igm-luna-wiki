@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Cleaner Player-Facing UI & Simplified Achievements Categories
+
+### What Changed
+- **Hidden Internal Code IDs (`index.html`):** Removed visible raw internal code IDs underneath entity names across all list tables, detail page headers, ascension rows, recipe tags, pet ability badges, and global search chips (while keeping all `#item/`, `#hero/`, `#pet/`, and other hash routes fully intact).
+- **Simplified Achievements Categories:** Merged `Vanilla`, `Luna Area`, and `Luna Boss` into **`General`**, leaving clean **`All`**, **`General`**, and **`Hidden Hero`** filter pills and badges while keeping search, gem rewards, and unlock conditions intact.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.4` to `igm-luna-wiki-offline-v2.1.5` while preserving all `1,353` precache entries.
+
+### Purpose
+Make every wiki page feel like a polished player-facing reference with clean in-game names instead of internal developer identifiers, and streamline achievement browsing to General vs. Hidden Hero.
+
+---
+
 ## `v2-1` — Pets Guaranteed First Ability Pool Column & Placeholder Cleanup
 
 ### What Changed
