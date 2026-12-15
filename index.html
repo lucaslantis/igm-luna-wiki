@@ -104,7 +104,20 @@ tr.rowlink:hover{background:#2b1520}
 .tree-item{margin-bottom:7px}
 .tree-node{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid #3f1e2c;border-left:3px solid var(--red);background:linear-gradient(145deg,#20131b,#150e15);cursor:pointer;transition:border-color .14s,background .14s,transform .1s;flex-wrap:wrap}
 .tree-node:hover{border-color:#9c324c;border-left-color:#ff5b7d;background:linear-gradient(145deg,#2f1623,#1c1119);transform:translateX(2px)}
-.tree-node.t10{border-left-color:#d69d49}
+.tree-node.t10{border-color:#785222;border-left:3px solid #e0a749;background:linear-gradient(145deg,#271b11,#150f12)}
+.tree-node.t10:hover{border-color:#d69d49;border-left-color:#ffd073;background:linear-gradient(145deg,#352315,#1d1417)}
+.tree-children.t10-branch{border-left:2px dashed #c8913b}
+.rune-tag{font-size:10px;font-weight:750;padding:2px 8px;border-radius:99px;color:#ffe6b8;background:#452c12;border:1px solid #a8752d;white-space:nowrap}
+.tbtn.active{border-color:#d69d49;background:#4d2f14;color:#ffe7bd}
+.skill-drawer{margin:5px 0 4px 34px;padding:9px 12px;border-radius:9px;background:#140d13;border:1px solid #3d1d2b;border-left:2px solid #8a2c44;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#e4cfd5}
+.skill-drawer.t10{border-color:#573c1c;border-left-color:#d69d49;background:#17110d}
+.skill-drawer .sd-row{line-height:1.45}
+.skill-drawer .sd-lbl{font-size:10px;font-weight:800;letter-spacing:.4px;padding:1px 6px;border-radius:5px;margin-right:6px;text-transform:uppercase;display:inline-block}
+.skill-drawer .sd-lbl.act{color:#ffd2b8;background:#4a1d19;border:1px solid #9c3c2a}
+.skill-drawer .sd-lbl.pas{color:#baf2ce;background:#143624;border:1px solid #2b754d}
+.skill-drawer .sd-lbl.rune{color:#ffe6b8;background:#452c12;border:1px solid #a8752d}
+.rune-box{background:linear-gradient(145deg,#2a1d11,#161013);border:1px solid #9c6b28;border-left:4px solid #e5ae4d;border-radius:12px;padding:14px 16px;margin-top:16px}
+.rune-box h3{color:#ffe2a8;margin:0 0 8px;font:600 17px Georgia,serif}
 .tree-node.group-node{border-left-color:#d69d49;background:linear-gradient(145deg,#281a14,#161015)}
 .chev{width:24px;height:24px;border-radius:6px;border:1px solid #4e2334;background:#2a141f;color:#ffb4c3;display:grid;place-items:center;font-size:11px;flex:none;padding:0}
 .chev:hover{border-color:var(--red);background:#54192d;color:#fff}
@@ -163,7 +176,7 @@ footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:
 </div>
 <script>
 let db=null,catalog=[],query='',activeFilter='All',lastListPage='home';
-let selectedBranch='Footman',heroSearch='',expandedNodes=null;
+let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false;
 const BRANCH_ORDER=['Footman','Apprentice','Archer','Rogue','Outlander'];
 const byId={item:new Map(),recipe:new Map(),enemy:new Map(),dungeon:new Map(),hero:new Map(),hidden:new Map(),pet:new Map()};
 const $=id=>document.getElementById(id);
@@ -356,14 +369,22 @@ function toggleTreeNode(key){
 }
 
 function expandAllBranch(){
-  const {list,unlinked}=buildBranchTreeData(selectedBranch);
-  expandedNodes=new Set(list.map(h=>h.id));
-  if(unlinked.length)expandedNodes.add('__unlinked_t10__');
+  const {list,treeRoots,unlinked}=buildBranchTreeData(selectedBranch);
+  const s=new Set(list.map(h=>h.id));
+  function addAll(node){s.add(node.hero.id);node.children.forEach(addAll);}
+  treeRoots.forEach(addAll);
+  if(unlinked.length)s.add('__unlinked_t10__');
+  expandedNodes=s;
   renderHeroesTree();
 }
 
 function collapseAllBranch(){
   expandedNodes=new Set();
+  renderHeroesTree();
+}
+
+function toggleShowAllSkills(){
+  showAllSkills=!showAllSkills;
   renderHeroesTree();
 }
 
@@ -415,10 +436,11 @@ function renderHeroesTree(){
   function renderNodeRow(h,hasKids,isOpen){
     const img=imageFor(h,'hero');
     const t=h.tier||'?';
-    const isT10=t===10;
+    const isT10=t===10||h.promotionType==='PromotionRune';
     const chevHtml=hasKids
       ?`<button class="chev" type="button" title="${isOpen?'Collapse':'Expand'}" onclick="event.stopPropagation();toggleTreeNode('${esc(h.id)}')">${isOpen?'▼':'▶'}</button>`
       :`<span class="chev-spacer">•</span>`;
+    const runeBadge=isT10?`<span class="rune-tag" title="Requires Promotion Rune at Ascended Lv.45">✦ Promotion Rune • Ascended Lv.45</span>`:'';
     const actPill=h.activeSkill?`<span class="skill-pill active-sk" title="Active Skill">${esc(h.activeSkill.name||h.activeSkill.id)}</span>`:'';
     const pasPills=(h.passiveSkills||[]).filter(Boolean).map(p=>`<span class="skill-pill passive-sk" title="Passive Skill">${esc(p.name||p.id)}</span>`).join('');
     return `<div class="tree-node${isT10?' t10':''}" onclick="go('#hero/${encodeURIComponent(h.id)}')">
@@ -426,16 +448,35 @@ function renderHeroesTree(){
       <span class="tier-badge${isT10?' t10':''}">T${esc(t)}</span>
       ${imgTag(img,h.name,'tree-sprite')}
       <span class="tree-name">${esc(h.name)}</span>
+      ${runeBadge}
       <div class="skill-pills">${actPill}${pasPills}</div>
     </div>`;
+  }
+
+  function renderSkillDrawer(h){
+    if(!showAllSkills)return '';
+    const isT10=h.tier===10||h.promotionType==='PromotionRune';
+    const rows=[];
+    if(h.activeSkill){
+      rows.push(`<div class="sd-row"><span class="sd-lbl act">Active</span><b>${esc(h.activeSkill.name||h.activeSkill.id)}:</b> ${esc(h.activeSkill.description||'No description.')}</div>`);
+    }
+    (h.passiveSkills||[]).filter(Boolean).forEach(p=>{
+      rows.push(`<div class="sd-row"><span class="sd-lbl pas">Passive</span><b>${esc(p.name||p.id)}:</b> ${esc(p.description||'No description.')}</div>`);
+    });
+    if(isT10&&h.promotionRequirement){
+      rows.push(`<div class="sd-row"><span class="sd-lbl rune">Promotion Rune</span>${esc(h.promotionRequirement)}</div>`);
+    }
+    return rows.length?`<div class="skill-drawer${isT10?' t10':''}">${rows.join('')}</div>`:'';
   }
 
   function renderTree(node){
     const hasKids=node.children.length>0;
     const isOpen=q?true:expandedNodes.has(node.hero.id);
+    const isT9Parent=node.hero.tier===9&&node.children.some(c=>c.hero.tier===10||c.hero.promotionType==='PromotionRune');
     return `<div class="tree-item">
       ${renderNodeRow(node.hero,hasKids,isOpen)}
-      ${hasKids&&isOpen?`<div class="tree-children">${node.children.map(renderTree).join('')}</div>`:''}
+      ${renderSkillDrawer(node.hero)}
+      ${hasKids&&isOpen?`<div class="tree-children${isT9Parent?' t10-branch':''}">${node.children.map(renderTree).join('')}</div>`:''}
     </div>`;
   }
 
@@ -468,6 +509,7 @@ function renderHeroesTree(){
       <input id="heroTreeSearch" type="search" placeholder="Search ${esc(selectedBranch)} classes or skills…" value="${esc(heroSearch)}">
       <button class="tbtn" type="button" onclick="expandAllBranch()">Expand All</button>
       <button class="tbtn" type="button" onclick="collapseAllBranch()">Collapse All</button>
+      <button class="tbtn${showAllSkills?' active':''}" type="button" onclick="toggleShowAllSkills()">${showAllSkills?'Hide Skills':'Show All Skills'}</button>
     </div>
     ${treeContent}
     ${footer}`;
@@ -945,10 +987,24 @@ function renderHeroDetail(id){
   if(!h){$('main').innerHTML=`${topBarHtml('heroes','Classes')}<div class="empty">Class <code>${esc(id)}</code> not found.</div>${footer}`;return;}
   const img=imageFor(h,'hero');
   const eq=h.equipmentRules||{};
+  const isT10=h.tier===10||h.promotionType==='PromotionRune';
+  const isT9ToT10=h.tier===9&&(h.promotesTo||[]).length>0;
+
+  const runeCalloutHtml=isT10?`<div class="rune-box">
+    <h3>✦ Promotion Rune Evolution (T10)</h3>
+    <p style="margin:0 0 8px;color:#f5e0c0">${esc(h.promotionRequirement||'Ascended, Max Lv. 45 (Lv. ≥ 45), consumes 1× Promotion Rune -> Ascended T10 (Max Lv. 50)')}</p>
+    <p style="margin:0 0 10px;color:#d6b892;font-size:13px">${esc(h.reversionNote||'Can revert back to T9 base class (Lv. 45) and refund 1× Promotion Rune.')}</p>
+    <div class="chiplist">${itemChip(h.promotionItemId||'PromotionScroll','Promotion Rune','Consumed on T9 → T10 Evolution')}</div>
+  </div>`:'';
+
+  const promoToLabel=isT9ToT10?'T10 PROMOTION RUNE EVOLUTIONS':'PROMOTES TO';
+  const promoToChips=(h.promotesTo&&h.promotesTo.length)
+    ?`${h.promotesTo.map(heroChip).join('')}${isT9ToT10?itemChip('PromotionScroll','Promotion Rune','Requires Ascended • Lv.45'):''}`
+    :'<span class="muted">Final Tier (uses Plus1–Plus5 Ascensions)</span>';
 
   const promoHtml=`<div class="section"><h3>Promotion Path</h3><div class="panel">
     <div style="margin-bottom:10px"><small class="muted">PROMOTES FROM</small><div class="chiplist" style="margin-top:6px">${(h.promotesFrom&&h.promotesFrom.length)?h.promotesFrom.map(heroChip).join(''):'<span class="muted">Base / Evo Tier</span>'}</div></div>
-    <div><small class="muted">PROMOTES TO</small><div class="chiplist" style="margin-top:6px">${(h.promotesTo&&h.promotesTo.length)?h.promotesTo.map(heroChip).join(''):'<span class="muted">Final Tier (uses Plus1–Plus5 Ascensions)</span>'}</div></div>
+    <div><small class="muted">${promoToLabel}</small><div class="chiplist" style="margin-top:6px">${promoToChips}</div></div>
   </div></div>`;
 
   $('main').innerHTML=`
@@ -957,7 +1013,7 @@ function renderHeroDetail(id){
       ${imgTag(img,h.name,'thumb-lg')}
       <div class="dhead-info">
         <div class="tags-row">
-          <span class="tag">Tier ${esc(h.tier||'?')}</span>
+          <span class="tag${isT10?' gold':''}">Tier ${esc(h.tier||'?')}${isT10?' • Promotion Rune':''}</span>
           <span class="tag soft">${esc(h.branch||'Class')}</span>
           ${eq.weaponType?`<span class="tag soft">Weapon: ${esc(eq.weaponType)}</span>`:''}
           ${eq.armorType?`<span class="tag soft">Armor: ${esc(eq.armorType)}</span>`:''}
@@ -969,6 +1025,7 @@ function renderHeroDetail(id){
         ${statGridHtml(h.baseStats)}
       </div>
     </div>
+    ${runeCalloutHtml}
     ${skillsHtml(h.activeSkill,h.passiveSkills)}
     ${promoHtml}
     ${ascensionsHtml(h.statGrowth?.ascensions)}

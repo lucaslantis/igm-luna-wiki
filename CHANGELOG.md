@@ -9,6 +9,19 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — T9 → T10 Promotion Rune Tree Wiring & Inline Skill Explanations
+
+### What Changed
+- **Full T9 → T10 Promotion Tree (`182 / 182` reachable, `0` unlinked):** Wired all `20` T9 classes to their exact `40` T10 Promotion Rune evolutions (`promotesTo` / `promotesFrom`) and added structured T10 metadata (`promotionType: "PromotionRune"`, `promotionItemId: "PromotionScroll"`, eligibility requirement, and T10 reversion refund note).
+- **T1–T9 vs. T10 Visual Distinction:** Nested all 40 T10 classes directly under their T9 parents with gold dashed connectors, gold `T10` badges, and compact `Promotion Rune • Ascended Lv.45` tags. Upgraded `#hero/<id>` pages with a gold **Promotion Rune Evolution** callout box (T10) and **"T10 Promotion Rune Evolutions"** section (T9) with clickable `#item/PromotionScroll` links.
+- **`Show All Skills` Toggle & Full Branch Expand:** Added a one-click `Show All Skills` / `Hide Skills` toggle in the Classes toolbar to reveal inline Active/Passive skill descriptions (and T10 Promotion Rune rules) directly under every visible row, and verified `Expand All` recursively opens every tier from T1 through T10.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.1` to `igm-luna-wiki-offline-v2.1.2` while preserving all `1,353` precache entries.
+
+### Purpose
+Give players a complete, unbroken T1–T10 class progression map with clear Promotion Rune rules and instant inline skill explanations without having to open each class individually.
+
+---
+
 ## `v2-1` — Inline Clickable Drop Chips on Dungeon & Raid Pages
 
 ### What Changed
