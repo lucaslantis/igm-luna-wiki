@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Spoiler-Free Hidden Hero Pages (Clue Only)
+
+### What Changed
+- **Hidden Hero Detail Pages (`#hidden/<id>`):** Removed the explicit spoiler `unlockCondition` text line from the UI and renamed the section heading to **★ Unlock Clue & Encounter**, keeping the official **Clue** callout box alongside the clickable **Unlock Area** and **Hidden Boss Encounter** cards.
+- **Spoiler-Free Filtering & Global Search (`index.html`):** Removed `h.unlockCondition` from Hidden Hero search indexing (indexing `h.clue` instead) while preserving all underlying data in `compendium.json` untouched.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.6` to `igm-luna-wiki-offline-v2.1.7` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Preserve the fun of discovering Hidden Heroes via their official in-game clues while still letting players inspect each hero's area, boss encounter, stats, and skill kit.
+
+---
+
 ## `v2-1` — Consolidated Sidebar Navigation (Hidden Heroes Inside Classes)
 
 ### What Changed

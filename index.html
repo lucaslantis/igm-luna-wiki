@@ -424,7 +424,7 @@ function renderHeroesTree(){
   if(isHiddenTab){
     const visHidden=hiddenList.filter(h=>{
       if(!q)return true;
-      const hay=[h.name,h.area,h.achievementTitle,h.clue,h.note,h.unlockCondition].filter(Boolean).join(' ').toLowerCase();
+      const hay=[h.name,h.area,h.achievementTitle,h.clue,h.note].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
     });
     toolbarHtml=`<input id="heroTreeSearch" type="search" placeholder="Filter Hidden Heroes by name, area, or clue…" value="${esc(heroSearch)}">`;
@@ -532,7 +532,7 @@ function renderHeroesTree(){
 
   $('main').innerHTML=`
     <div class="head">
-      <div><h2>Classes</h2><p>${isHiddenTab?'Click any Hidden Hero to inspect unlock rules, boss encounter, traits, stats, and rank scaling.':'Browse promotion trees by branch. Click the chevron to expand/collapse, or click any class row for full stats, skills, and ascensions.'}</p></div>
+      <div><h2>Classes</h2><p>${isHiddenTab?'Click any Hidden Hero to inspect unlock clues, boss encounter, traits, stats, and rank scaling.':'Browse promotion trees by branch. Click the chevron to expand/collapse, or click any class row for full stats, skills, and ascensions.'}</p></div>
       <span class="tag">${(db.heroes||[]).length} CLASSES • ${hiddenList.length} HIDDEN</span>
     </div>
     <div class="branch-row">${branchCards}</div>
@@ -1110,9 +1110,8 @@ function renderHiddenDetail(id){
         ${statGridHtml(h.baseStats)}
       </div>
     </div>
-    <div class="section"><h3>★ Unlock Condition &amp; Encounter</h3><div class="panel">
+    <div class="section"><h3>★ Unlock Clue &amp; Encounter</h3><div class="panel">
       ${h.clue?`<div class="clue"><b>Clue:</b> ${esc(h.clue)}</div>`:''}
-      ${h.unlockCondition?`<p style="margin:10px 0">${esc(h.unlockCondition)}</p>`:''}
       <div class="chiplist">
         ${areaObj?`<a class="chip" href="#dungeon/${encodeURIComponent(areaObj.id)}">${imgTag(imageFor(areaObj,'dungeon'),areaObj.name,'thumb-sm')}<div><b>${esc(areaObj.name)}</b><br><small>Unlock Area</small></div></a>`:''}
         ${bossObj?`<a class="chip" href="#enemy/${encodeURIComponent(bossObj.id)}">${imgTag(imageFor(bossObj,'enemy'),bossObj.name,'thumb-sm')}<div><b>${esc(bossObj.name)}</b><br><small>Hidden Boss Encounter</small></div></a>`:''}
@@ -1185,7 +1184,7 @@ function renderGlobalSearch(qStr){
   ];
   let total=0;
   const sections=groups.map(g=>{
-    const hits=g.list.filter(x=>((x.name||'')+' '+(x.id||'')+' '+(x.note||'')+' '+(x.description||'')+' '+(x.unlockCondition||'')).toLowerCase().includes(q));
+    const hits=g.list.filter(x=>((x.name||'')+' '+(x.id||'')+' '+(x.note||'')+' '+(x.description||'')+' '+(g.key==='hidden'?(x.clue||''):(x.unlockCondition||''))).toLowerCase().includes(q));
     total+=hits.length;
     if(!hits.length)return '';
     return `<div class="section"><h3>${esc(g.label)} <span class="tag soft">${hits.length}</span></h3>
