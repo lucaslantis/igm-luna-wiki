@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Authoritative In-Game Toxicology Status Effects
+
+### What Changed
+- **Status Effects (`43 -> 37`, exact Toxicology order):** Rebuilt `compendium.json["statusEffects"]` directly from the in-game Toxicology source (`Toxicology.java` + `StatusEffectType.java`), replacing short combat-log phrases with the exact in-game detailed mechanical explanations, display order, and verified icon paths (`0` unresolved sprites, `0` empty descriptions).
+- **Status Effects UI (`index.html`):** Upgraded the Status Effects (Toxicology) table to show crisp pixelated icons, exact Toxicology display order & names, Buff/Debuff + Stackable/Persists badges, and full non-truncated explanation text.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.2` to `igm-luna-wiki-offline-v2.1.3` while keeping all `1,353` precache entries intact.
+
+### Purpose
+Ensure every status effect in the wiki matches the exact in-game Toxicology reference word-for-word, including full curse summon rules, bleed/thorns/leech stack decay, and turn-timing mechanics.
+
+---
+
 ## `v2-1` — T9 → T10 Promotion Rune Tree Wiring & Inline Skill Explanations
 
 ### What Changed

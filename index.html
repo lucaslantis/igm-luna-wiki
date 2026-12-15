@@ -591,7 +591,7 @@ function renderList(pageKey){
     recipes:{key:'recipes',detail:'recipe',title:'Recipes',desc:'All verified LunaV2.1 crafting recipes. Click any recipe to view clickable ingredients and output item.',filterFn:null},
     pets:{key:'pets',detail:'pet',title:'Pets',desc:'All LunaV2.1 pets across 8 families. Click any pet to inspect its egg source, guaranteed traits, and scaling.',filterFn:x=>x.familyName||x.family||'Other'},
     achievements:{list:db.achievements?.records||[],detail:null,title:'Achievements',desc:'All vanilla and LunaV2.1 achievements with unlock conditions and gem rewards.',filterFn:x=>x.category||'Vanilla'},
-    statuses:{key:'statusEffects',detail:null,title:'Status Effects',desc:'All combat buffs and debuffs in LunaV2.1 with icons and effect descriptions.',filterFn:x=>x.type||'Buff'},
+    statuses:{key:'statusEffects',detail:null,title:'Status Effects (Toxicology)',desc:'Authoritative in-game Toxicology reference — exact order, icons, Buff/Debuff tags, and full mechanical explanations.',filterFn:x=>x.type||'Buff'},
     upgrades:{key:'upgrades',detail:null,title:'Upgrades',desc:'Permanent Headquarters upgrades with gem prices and purchase limits.',filterFn:x=>x.category||'Headquarters'}
   }[pageKey];
   if(!cfg){renderHome();return;}
@@ -633,6 +633,21 @@ function renderList(pageKey){
       <td>${a.gemReward?`<span class="tag gold">${esc(a.gemReward)} Gems</span>`:'<span class="muted">—</span>'}</td>
       <td class="muted">${esc(a.unlockCondition||a.description||'')}</td>
     </tr>`).join('')}</tbody></table></div>`:'<div class="empty">No matching achievements found.</div>';
+  }else if(pageKey==='statuses'){
+    content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Icon</th><th>Status Effect</th><th>Type &amp; Traits</th><th>Toxicology Explanation</th></tr></thead><tbody>${filtered.map(x=>{
+      const img=imageFor(x,'statusEffects');
+      const badges=[
+        `<span class="tag${x.negative?' boss':' soft'}">${esc(x.type||(x.negative?'Debuff':'Buff'))}</span>`,
+        x.stackable?`<span class="tag gold">Stackable</span>`:'',
+        x.serialized?`<span class="tag soft">Persists</span>`:''
+      ].filter(Boolean).join(' ');
+      return `<tr>
+        <td>${img?`<img loading="lazy" class="thumb" style="image-rendering:pixelated" src="${esc(img)}" alt="${esc(x.name||x.id)}">`:'<span class="muted">—</span>'}</td>
+        <td><b>${esc(x.name||x.id)}</b><div><code class="muted" style="font-size:11px">#${esc(x.order||'')} ${esc(x.id)}</code></div></td>
+        <td><div class="tags-row" style="margin:0">${badges}</div></td>
+        <td style="color:#ecdbe0;line-height:1.5;min-width:260px">${esc(x.description||'')}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`:'<div class="empty">No matching status effects found.</div>';
   }else if(!filtered.length){
     content='<div class="empty">No matching entries found.</div>';
   }else{
