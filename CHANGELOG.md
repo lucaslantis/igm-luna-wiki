@@ -13,6 +13,7 @@ Built on top of Miku's original crimson wiki base, **v1.0** expands the site int
 
 ### Areas, Raids & Bestiary
 - **28 Areas & Raids:** Full coverage of all **13 Dungeons** and **15 Raids** with enemy pools, bosses, party sizes, unlock requirements, and room search drops—including complete endgame rosters for **Snake Pits** and **Metropolis bathed in Yellow**.
+- **7 One-Time Epic Raids Clearly Tagged:** All 7 one-time **Epic Raids** are tagged with a **`1× Clear`** warning banner and filter tab across Areas & Raids, monster locations, and item drop paths so you always know which raids cannot be rerun once cleared.
 - **175 Monsters & 28 Bosses:** Complete bestiary with full stats, active and passive skills, drop tables, spawn locations, and clickable inline drop chips right inside every Dungeon and Raid page.
 
 ### Classes & Hidden Heroes

@@ -57,7 +57,9 @@ tr.rowlink:hover{background:#2b1520}
 .tag{display:inline-block;color:#ffb1c0;background:#451626;border:1px solid #70253b;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:700;vertical-align:middle}
 .tag.gold{color:#ffe4be;background:#4d3115;border-color:#8a5a26}
 .tag.boss{color:#ffd5dc;background:#681529;border-color:#c7284a}
+.tag.epic{color:#ffe6b8;background:linear-gradient(135deg,#6b192d,#563414);border-color:#d4943a}
 .tag.soft{color:#d8c4cc;background:#25151f;border-color:#482131}
+.epic-banner{margin-top:12px;padding:11px 14px;border-radius:10px;background:linear-gradient(135deg,#3b1521,#2a1b12);border:1px solid #b57a2e;border-left:4px solid #f0b14b;color:#fce8c8;font-size:13px;line-height:1.5}
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
 .pill{border:1px solid var(--line);background:#1b1119;color:#dfcbd1;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:600}
 .pill:hover,.pill.active{background:#52182b;border-color:var(--red);color:#fff}
@@ -288,6 +290,8 @@ function goBack(fallback){
   if(history.length>1){history.back();}else{go('#'+fallback);}
 }
 
+function isEpicArea(dgOrId){const d=typeof dgOrId==='string'?byId.dungeon.get(dgOrId):dgOrId;return Boolean(d&&d.isEpic);}
+function epicBadgeSm(dgOrId){return isEpicArea(dgOrId)?' <span class="tag epic">1× Epic</span>':'';}
 function setActiveNav(navKey){
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===navKey));
 }
@@ -600,7 +604,7 @@ function renderList(pageKey){
   setActiveNav(pageKey);
   lastListPage=pageKey;
   const cfg={
-    areas:{key:'dungeons',detail:'dungeon',title:'Areas & Raids',desc:'Click any Dungeon or Raid to view its enemy pool, bosses, and room drops.',filterFn:x=>x.type||'Dungeon'},
+    areas:{key:'dungeons',detail:'dungeon',title:'Areas & Raids',desc:'Click any Dungeon or Raid to view its enemy pool, bosses, and room drops.',filterFn:x=>x.type||'Dungeon',tabs:['All','Dungeon','Raid','Epic Raid'],matchFilter:(x,f)=>f==='Epic Raid'?Boolean(x.isEpic):(x.type||'Dungeon')===f},
     enemies:{key:'enemies',detail:'enemy',title:'Monsters',desc:'Click any monster or boss to inspect full stats, skills, drop table, and locations.',filterFn:x=>x.isBoss?'Boss':'Regular'},
     heroes:{key:'heroes',detail:'hero',title:'Classes',desc:'Click any class to inspect promotion links, stats, skills, and Plus1–Plus5 ascensions.',filterFn:x=>x.branch||'Other'},
     hidden:{key:'hiddenHeroes',detail:'hidden',title:'Hidden Heroes',desc:'Click any Hidden Hero to inspect unlock rules, boss encounter, traits, stats, and rank scaling.',filterFn:null},
@@ -618,9 +622,14 @@ function renderList(pageKey){
   let subPillsHtml='';
   let subCfg=null;
   if(cfg.filterFn){
-    const seen=new Set(raw.map(cfg.filterFn));
-    const ordered=cfg.tabOrder?[...cfg.tabOrder.filter(c=>seen.has(c)),...Array.from(seen).filter(c=>!cfg.tabOrder.includes(c)).sort()]:Array.from(seen).sort();
-    const cats=['All',...ordered];
+    let cats;
+    if(cfg.tabs){
+      cats=cfg.tabs;
+    }else{
+      const seen=new Set(raw.map(cfg.filterFn));
+      const ordered=cfg.tabOrder?[...cfg.tabOrder.filter(c=>seen.has(c)),...Array.from(seen).filter(c=>!cfg.tabOrder.includes(c)).sort()]:Array.from(seen).sort();
+      cats=['All',...ordered];
+    }
     if(!cats.includes(activeFilter)){activeFilter='All';activeSubFilter='All';}
     pillsHtml=`<div class="pills">${cats.map(c=>`<button class="pill${c===activeFilter?' active':''}" data-filter="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
     if(cfg.subFilters && cfg.subFilters[activeFilter]){
@@ -640,7 +649,7 @@ function renderList(pageKey){
 
   const q=query.trim().toLowerCase();
   const filtered=raw.filter(x=>{
-    if(cfg.filterFn && activeFilter!=='All' && cfg.filterFn(x)!==activeFilter)return false;
+    if(cfg.filterFn && activeFilter!=='All' && (cfg.matchFilter?!cfg.matchFilter(x,activeFilter):cfg.filterFn(x)!==activeFilter))return false;
     if(subCfg && activeSubFilter!=='All' && subCfg.fn(x)!==activeSubFilter)return false;
     if(!q)return true;
     const petAb=(x.guaranteedFirstAbilities||[]).flatMap(a=>[a.name,a.id,a.description,a.scaling]);
@@ -713,7 +722,7 @@ function renderList(pageKey){
       }else if(pageKey==='enemies'){
         meta=`${x.isBoss?'<span class="tag boss">BOSS</span> ':'<span class="tag soft">Enemy</span> '}${x.stats?.maxHp?`<small class="muted">HP ${x.stats.maxHp}</small>`:''}`;
       }else if(pageKey==='areas'){
-        meta=`<span class="tag${x.type==='Raid'?' boss':''}">${esc(x.type||'Area')}</span> <small class="muted">Party ${x.partySize||4}</small>`;
+        meta=`<span class="tag${x.type==='Raid'?' boss':''}">${esc(x.type||'Area')}</span>${x.isEpic?' <span class="tag epic">EPIC RAID • 1× CLEAR</span>':''} <small class="muted">Party ${x.partySize||4}</small>`;
       }else if(pageKey==='recipes'){
         meta=`<span class="tag soft">${(x.ingredients||[]).length} ing.</span>`;
       }else if(pageKey==='pets'){
@@ -896,7 +905,7 @@ function renderItemDetail(id){
         const parts=[];
         if(d.direct)parts.push('Direct drop');
         if(mList.length)parts.push(mList.length<=2?mList.map(m=>m.name).join(', '):`${mList.length} monsters`);
-        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span>${parts.length?`<br><small>${esc(parts.join(' • '))}</small>`:''}</div></a>`;
+        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span>${epicBadgeSm(dg)}${parts.length?`<br><small>${esc(parts.join(' • '))}</small>`:''}</div></a>`;
       }).join('')}</div>
     </div>`:'';
 
@@ -911,7 +920,7 @@ function renderItemDetail(id){
           const via=mobs.length?` (${mobs.join(', ')}${extra})`:(ir.direct?' (Direct drop)':'');
           return `${ir.name}${via}`;
         });
-        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span><br><small>${esc(itemLabels.join(' • '))}</small></div></a>`;
+        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span>${epicBadgeSm(dg)}<br><small>${esc(itemLabels.join(' • '))}</small></div></a>`;
       }).join('')}</div>
     </div>`:'';
 
@@ -922,13 +931,13 @@ function renderItemDetail(id){
     if(info.droppedByMonsters.length){
       const shown=info.droppedByMonsters.slice(0,2).map(m=>{
         const mLink=`<a href="#enemy/${encodeURIComponent(m.enemyId)}">${esc(m.enemyName)}</a>`;
-        const locs=(m.locations||[]).slice(0,2).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}" style="margin:0">${esc(l.name)}</a>`).join(' ');
+        const locs=(m.locations||[]).slice(0,2).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}" style="margin:0">${esc(l.name)}${epicBadgeSm(l.dungeonId)}</a>`).join(' ');
         return locs?`${mLink} <span>in</span> ${locs}`:mLink;
       });
       const more=info.droppedByMonsters.length>2?` <span class="tag soft">+${info.droppedByMonsters.length-2} more</span>`:'';
       bits.push(`<span>Dropped by</span> ${shown.join('<span>,</span> ')}${more}`);
     }else if(info.directAreaDrops.length){
-      const locs=info.directAreaDrops.slice(0,2).map(d=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="margin:0">${esc(d.dungeonName||byId.dungeon.get(d.dungeonId)?.name||d.dungeonId)}</a>`).join(' ');
+      const locs=info.directAreaDrops.slice(0,2).map(d=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="margin:0">${esc(d.dungeonName||byId.dungeon.get(d.dungeonId)?.name||d.dungeonId)}${epicBadgeSm(d.dungeonId)}</a>`).join(' ');
       bits.push(`<span>Direct drop in</span> ${locs}`);
     }
     return bits.length?`<div class="ing-src">${bits.join(' ')}</div>`:'';
@@ -958,7 +967,7 @@ function renderItemDetail(id){
         ${src.droppedByMonsters.map(d=>{
           const en=byId.enemy.get(d.enemyId);
           const eImg=imageFor(en||{id:d.enemyId,name:d.enemyName},'enemy');
-          const locs=(d.locations||[]).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${esc(l.name)} <span class="muted">(${esc(l.type)})</span></a>`).join('')||'<span class="muted">—</span>';
+          const locs=(d.locations||[]).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${esc(l.name)} <span class="muted">(${esc(l.type)})</span>${epicBadgeSm(l.dungeonId)}</a>`).join('')||'<span class="muted">—</span>';
           return `<tr>
             <td><a class="chip" href="#enemy/${encodeURIComponent(d.enemyId)}" style="padding:5px 9px">${imgTag(eImg,d.enemyName,'thumb-sm')}<div><b>${esc(d.enemyName)}</b>${d.isBoss?' <span class="tag boss">BOSS</span>':''}</div></a></td>
             <td><b>${esc(fmtPct(d.chance))}</b></td>
@@ -970,7 +979,7 @@ function renderItemDetail(id){
           const dg=byId.dungeon.get(d.dungeonId);
           const dImg=imageFor(dg||{id:d.dungeonId,name:d.dungeonName},'dungeon');
           return `<tr>
-            <td><a class="chip" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="padding:5px 9px">${imgTag(dImg,d.dungeonName||dg?.name||d.dungeonId,'thumb-sm')}<div><b>${esc(d.dungeonName||dg?.name||d.dungeonId)}</b> <span class="tag">${esc((d.sourceType||'Dungeon').toUpperCase())}</span></div></a></td>
+            <td><a class="chip" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="padding:5px 9px">${imgTag(dImg,d.dungeonName||dg?.name||d.dungeonId,'thumb-sm')}<div><b>${esc(d.dungeonName||dg?.name||d.dungeonId)}</b> <span class="tag">${esc((d.sourceType||'Dungeon').toUpperCase())}</span>${epicBadgeSm(dg||d.dungeonId)}</div></a></td>
             <td><b>${esc(fmtPct(d.chance))}</b></td>
             <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
             <td class="muted">${esc(d.note||'Direct drop')}</td>
@@ -1061,7 +1070,7 @@ function renderEnemyDetail(id){
       <div class="chiplist">${en.locations.map(l=>{
         const dg=byId.dungeon.get(l.dungeonId);
         const dImg=imageFor(dg||{id:l.dungeonId,name:l.name},'dungeon');
-        return `<a class="chip" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${imgTag(dImg,l.name,'thumb-sm')}<div><b>${esc(l.name)}</b><br><small>${esc(l.type)}</small></div></a>`;
+        return `<a class="chip" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${imgTag(dImg,l.name,'thumb-sm')}<div><b>${esc(l.name)}</b>${epicBadgeSm(dg||l.dungeonId)}<br><small>${esc(l.type)}</small></div></a>`;
       }).join('')}</div>
     </div>`:'';
 
@@ -1158,10 +1167,12 @@ function renderDungeonDetail(id){
       <div class="dhead-info">
         <div class="tags-row">
           <span class="tag${dg.type==='Raid'?' boss':''}">${esc(dg.type||'Area')}</span>
+          ${dg.isEpic?'<span class="tag epic">EPIC RAID • ONE-TIME CLEAR</span>':''}
           <span class="tag soft">Party Size: ${esc(dg.partySize||4)}</span>
           ${dg.darkness?`<span class="tag soft">Darkness: ${esc(dg.darkness)}</span>`:''}
         </div>
         <h2>${esc(dg.name)}</h2>
+        ${dg.isEpic?'<div class="epic-banner"><b>★ Epic Raid (One-Time Clear)</b> — Can only be completed once. Once cleared, this raid cannot be rerun again.</div>':''}
         ${dg.unlockCondition?`<div class="clue">${esc(dg.unlockCondition)}</div>`:''}
       </div>
     </div>
@@ -1422,7 +1433,7 @@ function renderChangelogView(){
       <div class="card">
         <span class="tag">AREAS &amp; BESTIARY</span>
         <b style="margin-top:8px">28 Areas &amp; Raids • 175 Monsters</b>
-        <small>Full coverage of all 13 Dungeons and 15 Raids (including complete endgame rosters for Snake Pits and Metropolis bathed in Yellow) plus all 175 Monsters and 28 Bosses with clickable inline drop chips.</small>
+        <small>Full coverage of all 13 Dungeons and 15 Raids (including Snake Pits, Metropolis bathed in Yellow, and 7 one-time Epic Raids clearly tagged with a 1× Clear warning across raids, monsters, and item drops) plus all 175 Monsters and 28 Bosses with inline drop chips.</small>
       </div>
       <div class="card">
         <span class="tag">CLASSES &amp; HIDDEN HEROES</span>
