@@ -25535,11 +25535,17 @@
           "sourceType": "enemy",
           "enemyId": "WorldDevourer",
           "enemyName": "World Devourer",
-          "isBoss": false,
+          "isBoss": true,
           "chance": 0.2222,
           "minQty": 100,
           "maxQty": 100,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentMeat.java"
@@ -28512,7 +28518,13 @@
           "chance": 0.5,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28522,17 +28534,29 @@
           "chance": 0.25,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
           "enemyId": "WorldDevourer",
           "enemyName": "World Devourer",
-          "isBoss": false,
+          "isBoss": true,
           "chance": 0.2222,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28542,7 +28566,13 @@
           "chance": 0.0909,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28552,7 +28582,13 @@
           "chance": 0.0909,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28562,7 +28598,13 @@
           "chance": 0.0909,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28572,7 +28614,13 @@
           "chance": 0.0909,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -28582,7 +28630,13 @@
           "chance": 0.0724,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         }
       ],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/CosmicGland.java"
@@ -29424,11 +29478,17 @@
           "sourceType": "enemy",
           "enemyId": "WorldDevourer",
           "enemyName": "World Devourer",
-          "isBoss": false,
+          "isBoss": true,
           "chance": 0.1111,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         }
       ],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/EarthenCore.java"
@@ -29533,7 +29593,17 @@
           "qtyNeeded": 3
         }
       ],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "dungeon",
+          "dungeonId": "SnakePits",
+          "dungeonName": "Snake Pits",
+          "chance": null,
+          "minQty": 1,
+          "maxQty": 13,
+          "note": "Room search ebony vein event"
+        }
+      ],
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/EbonyOre.java"
     },
     {
@@ -35551,7 +35621,13 @@
           "chance": 0.9276,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35561,7 +35637,13 @@
           "chance": 0.9091,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35571,7 +35653,13 @@
           "chance": 0.9091,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35581,7 +35669,13 @@
           "chance": 0.9091,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35591,7 +35685,13 @@
           "chance": 0.9091,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35601,7 +35701,13 @@
           "chance": 0.75,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
@@ -35611,17 +35717,38 @@
           "chance": 0.5,
           "minQty": 1,
           "maxQty": 1,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
         },
         {
           "sourceType": "enemy",
           "enemyId": "WorldDevourer",
           "enemyName": "World Devourer",
-          "isBoss": false,
+          "isBoss": true,
           "chance": 0.2222,
           "minQty": 3,
           "maxQty": 3,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
+        },
+        {
+          "sourceType": "dungeon",
+          "dungeonId": "SnakePits",
+          "dungeonName": "Snake Pits",
+          "chance": null,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "Room search collapsed shelf event (50%)"
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentBone.java"
@@ -35676,11 +35803,26 @@
           "sourceType": "enemy",
           "enemyId": "WorldDevourer",
           "enemyName": "World Devourer",
-          "isBoss": false,
+          "isBoss": true,
           "chance": 0.2222,
           "minQty": 10,
           "maxQty": 10,
-          "locations": []
+          "locations": [
+            {
+              "dungeonId": "SnakePits",
+              "name": "Snake Pits",
+              "type": "Dungeon"
+            }
+          ]
+        },
+        {
+          "sourceType": "dungeon",
+          "dungeonId": "SnakePits",
+          "dungeonName": "Snake Pits",
+          "chance": null,
+          "minQty": 20,
+          "maxQty": 20,
+          "note": "Room search collapsed shelf event"
         }
       ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SnakeScales.java"
@@ -46095,6 +46237,48 @@
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/KingAino.java"
     },
     {
+      "id": "LargeMetalMonstrosity",
+      "name": "Large Metal Monstrosity",
+      "note": "Enemy — The Mark VIII Liberty, a mechanical marvel from a future yet to be discovered. The paradox of the King in Yellow has brought it before you.",
+      "description": "The Mark VIII Liberty, a mechanical marvel from a future yet to be discovered. The paradox of the King in Yellow has brought it before you.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 26500,
+        "constitution": 500,
+        "dexterity": 80,
+        "intelligence": 10,
+        "defense": 500,
+        "magicDefense": 0,
+        "xp": 4500,
+        "rarity": 1,
+        "threat": 30,
+        "criticalDamage": 2.5,
+        "immunityToStatus": 2.0
+      },
+      "activeSkill": {
+        "id": "ACTIVE_CARCOSA_LARGE_METAL_MONSTROSITY",
+        "name": "Cannon Fire",
+        "description": "Attack three random enemies, inflicting ABLAZE and STUN."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_CARCOSA_LARGE_METAL_MONSTROSITY",
+          "name": "Steel Chassis n' Machine Fire",
+          "description": "Immune to BLEED. When destroyed, spawns two Gunmen. After attacking, fires 10 random shots for 3% damage each, applying 30 BLEED per hit."
+        }
+      ],
+      "drops": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
+      "sprite": "assets/tank.png",
+      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/LargeMetalMonstrosity.java"
+    },
+    {
       "id": "LegateHadrian",
       "name": "Legate Hadrian",
       "note": "Enemy — One of the Celestial Army's high generals, sworn directly to the Celestial Goddess. His body has undergone extensive modifications to create the perfect warrior, and surviving this process is an exceptional achievement on its own. He is tasked with the purification of our world, and will stop at nothing to complete it.",
@@ -46197,6 +46381,48 @@
       ],
       "sprite": "assets/unit_hero_phoenix.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/LesserPhoenixEnemy.java"
+    },
+    {
+      "id": "ManDevourer",
+      "name": "Man Devourer",
+      "note": "Enemy — Once a prisoner, now a creature that devours others to claim their strength. Little of its humanity remains.",
+      "description": "Once a prisoner, now a creature that devours others to claim their strength. Little of its humanity remains.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 12000,
+        "constitution": 298,
+        "dexterity": 234,
+        "intelligence": 150,
+        "defense": 300,
+        "magicDefense": 300,
+        "xp": 3000,
+        "rarity": 1,
+        "threat": 1,
+        "criticalDamage": 2.5,
+        "immunityToStatus": 0.3
+      },
+      "activeSkill": {
+        "id": "ACTIVE_CARCOSA_MAN_DEVOURER",
+        "name": "Devourer",
+        "description": "Strike an enemy for 100% ranged damage. On killing the target, absorb its stats and abilities, then heal to full."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_CARCOSA_MAN_DEVOURER",
+          "name": "Blood Eater",
+          "description": "Attacks ignore DEF and M.DEF. Immune to SLEEP, STUN and PETRIFY. Attacks twice; +200 damage per kill or consumption. Double damage below half HP. Starts first."
+        }
+      ],
+      "drops": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
+      "sprite": "assets/man_devourer.png",
+      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/ManDevourer.java"
     },
     {
       "id": "Necrolith",
@@ -46705,6 +46931,48 @@
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/MatureBansheeEnemy.java"
     },
     {
+      "id": "TheKeeper",
+      "name": "The Keeper",
+      "note": "Enemy — The keeper of a museum filled with creatures from a forgotten age. Under the yellow light, its exhibits live again.",
+      "description": "The keeper of a museum filled with creatures from a forgotten age. Under the yellow light, its exhibits live again.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 10500,
+        "constitution": 150,
+        "dexterity": 234,
+        "intelligence": 350,
+        "defense": 100,
+        "magicDefense": 400,
+        "xp": 2125,
+        "rarity": 1,
+        "threat": 1,
+        "criticalDamage": 2.5,
+        "immunityToStatus": 1.0
+      },
+      "activeSkill": {
+        "id": "ACTIVE_CARCOSA_THE_KEEPER",
+        "name": "Age of Summoning",
+        "description": "Summon two Bone Piles after every completed turn."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_CARCOSA_THE_KEEPER",
+          "name": "Blind Strikes",
+          "description": "Basic attack randomly strikes 1 to 5 times."
+        }
+      ],
+      "drops": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
+      "sprite": "assets/the_keeper.png",
+      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/TheKeeper.java"
+    },
+    {
       "id": "TheMachine",
       "name": "The Machine",
       "note": "Enemy — An enormous mechanical construct, an ever-shifting maze of angles and cogs, defying geometry and logic with every change in its configuration.",
@@ -46796,6 +47064,90 @@
       ],
       "sprite": "assets/unit_hero_troll.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/TrollChieftainEnemy.java"
+    },
+    {
+      "id": "WorldDevourer",
+      "name": "World Devourer",
+      "note": "Enemy — These caverns appear to have been carved by these creatures. Your adventurers have the misfortune of encountering a female in the midst of her breeding grounds.",
+      "description": "These caverns appear to have been carved by these creatures. Your adventurers have the misfortune of encountering a female in the midst of her breeding grounds.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 8000,
+        "constitution": 230,
+        "dexterity": 100,
+        "intelligence": 249,
+        "defense": 193,
+        "magicDefense": 139,
+        "minDamage": 0,
+        "maxDamage": 800,
+        "isMagic": false,
+        "isRanged": false,
+        "xp": 10000,
+        "rarity": 1
+      },
+      "activeSkill": {
+        "id": "ACTIVE_LUNA_WORLDDEVOURER",
+        "name": "Earth Eater",
+        "description": "Deals 300% damage to all enemies, with a 67% chance to miss."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_LUNA_WORLDDEVOURER",
+          "name": "Burrowing",
+          "description": "Attacks 1 enemy for 100% damage, 2 random enemies for 50% damage, and 4 random enemies for 25% damage. Immune to Stun."
+        }
+      ],
+      "drops": [
+        {
+          "itemId": "CosmicGland",
+          "name": "Cosmic Gland",
+          "chance": 0.2222,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/4500"
+        },
+        {
+          "itemId": "SerpentBone",
+          "name": "Serpent Bone",
+          "chance": 0.2222,
+          "minQty": 3,
+          "maxQty": 3,
+          "note": "weight 1000/4500"
+        },
+        {
+          "itemId": "SerpentMeat",
+          "name": "Serpent Meat",
+          "chance": 0.2222,
+          "minQty": 100,
+          "maxQty": 100,
+          "note": "weight 1000/4500"
+        },
+        {
+          "itemId": "SnakeScales",
+          "name": "Serpent Scales",
+          "chance": 0.2222,
+          "minQty": 10,
+          "maxQty": 10,
+          "note": "weight 1000/4500"
+        },
+        {
+          "itemId": "EarthenCore",
+          "name": "Earthen Core",
+          "chance": 0.1111,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 500/4500"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
+      "sprite": "assets/world_devourer.png",
+      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/WorldDevourer.java"
     },
     {
       "id": "Abomination",
@@ -47427,7 +47779,13 @@
           "note": "weight 1/11"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/blue_snake.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/BlueSnake.java"
     },
@@ -47531,7 +47889,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/unit_necrolith.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/BonePile.java"
     },
@@ -47569,7 +47933,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/bone_bird.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/BonePterodactyl.java"
     },
@@ -47607,7 +47977,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/bone_big.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/BoneTRex.java"
     },
@@ -47645,7 +48021,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/bone_small.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/BoneVelociraptor.java"
     },
@@ -47990,7 +48372,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/civilian_a.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/CivilianA.java"
     },
@@ -48026,7 +48414,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/civilian_b.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/CivilianB.java"
     },
@@ -48062,7 +48456,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/civilian_c.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/CivilianC.java"
     },
@@ -49760,7 +50160,13 @@
           "note": "weight 78/1078"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/gold_snake.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/GoldSnake.java"
     },
@@ -49874,7 +50280,13 @@
           "note": "weight 1/2"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/green_snake.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/GreenSnake.java"
     },
@@ -49974,7 +50386,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/gunman.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/Gunman.java"
     },
@@ -50536,7 +50954,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/hitman.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/Hitman.java"
     },
@@ -50574,7 +50998,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/car.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HorselessCarriage.java"
     },
@@ -51251,42 +51681,6 @@
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/KasimirTheSeer.java"
     },
     {
-      "id": "LargeMetalMonstrosity",
-      "name": "Large Metal Monstrosity",
-      "note": "Enemy — The Mark VIII Liberty, a mechanical marvel from a future yet to be discovered. The paradox of the King in Yellow has brought it before you.",
-      "description": "The Mark VIII Liberty, a mechanical marvel from a future yet to be discovered. The paradox of the King in Yellow has brought it before you.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 26500,
-        "constitution": 500,
-        "dexterity": 80,
-        "intelligence": 10,
-        "defense": 500,
-        "magicDefense": 0,
-        "xp": 4500,
-        "rarity": 1,
-        "threat": 30,
-        "criticalDamage": 2.5,
-        "immunityToStatus": 2.0
-      },
-      "activeSkill": {
-        "id": "ACTIVE_CARCOSA_LARGE_METAL_MONSTROSITY",
-        "name": "Cannon Fire",
-        "description": "Attack three random enemies, inflicting ABLAZE and STUN."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_CARCOSA_LARGE_METAL_MONSTROSITY",
-          "name": "Steel Chassis n' Machine Fire",
-          "description": "Immune to BLEED. When destroyed, spawns two Gunmen. After attacking, fires 10 random shots for 3% damage each, applying 30 BLEED per hit."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/tank.png",
-      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/LargeMetalMonstrosity.java"
-    },
-    {
       "id": "Lazarus",
       "name": "Lazarus",
       "note": "Enemy — This elegant, charismatic man conceals a dreadful curse behind his blood red eyes.",
@@ -51537,42 +51931,6 @@
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/MagicArmor.java"
     },
     {
-      "id": "ManDevourer",
-      "name": "Man Devourer",
-      "note": "Enemy — Once a prisoner, now a creature that devours others to claim their strength. Little of its humanity remains.",
-      "description": "Once a prisoner, now a creature that devours others to claim their strength. Little of its humanity remains.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 12000,
-        "constitution": 298,
-        "dexterity": 234,
-        "intelligence": 150,
-        "defense": 300,
-        "magicDefense": 300,
-        "xp": 3000,
-        "rarity": 1,
-        "threat": 1,
-        "criticalDamage": 2.5,
-        "immunityToStatus": 0.3
-      },
-      "activeSkill": {
-        "id": "ACTIVE_CARCOSA_MAN_DEVOURER",
-        "name": "Devourer",
-        "description": "Strike an enemy for 100% ranged damage. On killing the target, absorb its stats and abilities, then heal to full."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_CARCOSA_MAN_DEVOURER",
-          "name": "Blood Eater",
-          "description": "Attacks ignore DEF and M.DEF. Immune to SLEEP, STUN and PETRIFY. Attacks twice; +200 damage per kill or consumption. Double damage below half HP. Starts first."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/man_devourer.png",
-      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/ManDevourer.java"
-    },
-    {
       "id": "ManMadeDragon",
       "name": "Man-made Dragon",
       "note": "Enemy — A wooden beast that soars without magic, raining fire upon those below.",
@@ -51604,7 +51962,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/biplane.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/ManMadeDragon.java"
     },
@@ -51640,7 +52004,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/militia.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Militia.java"
     },
@@ -52426,7 +52796,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/poet_in_yellow.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/PoetInYellow.java"
     },
@@ -52677,7 +53053,13 @@
         }
       ],
       "drops": [],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "MetropolisBathedInYellow",
+          "name": "Metropolis bathed in Yellow",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/prisoner.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Prisoner.java"
     },
@@ -52801,7 +53183,13 @@
           "note": "weight 1/11"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/red_snake.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/RedSnake.java"
     },
@@ -52963,7 +53351,13 @@
           "note": "weight 10/40"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/serpent_guard.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/SerpentGuard.java"
     },
@@ -53015,7 +53409,13 @@
           "note": "weight 1/11"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/serpentide.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Serpentide.java"
     },
@@ -53480,7 +53880,13 @@
           "note": "weight 10/110"
         }
       ],
-      "locations": [],
+      "locations": [
+        {
+          "dungeonId": "SnakePits",
+          "name": "Snake Pits",
+          "type": "Dungeon"
+        }
+      ],
       "sprite": "assets/snake_tamer.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/SnakeTamer.java"
     },
@@ -53936,42 +54342,6 @@
       ],
       "sprite": "assets/unit_the_exiled.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/TheExiled.java"
-    },
-    {
-      "id": "TheKeeper",
-      "name": "The Keeper",
-      "note": "Enemy — The keeper of a museum filled with creatures from a forgotten age. Under the yellow light, its exhibits live again.",
-      "description": "The keeper of a museum filled with creatures from a forgotten age. Under the yellow light, its exhibits live again.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 10500,
-        "constitution": 150,
-        "dexterity": 234,
-        "intelligence": 350,
-        "defense": 100,
-        "magicDefense": 400,
-        "xp": 2125,
-        "rarity": 1,
-        "threat": 1,
-        "criticalDamage": 2.5,
-        "immunityToStatus": 1.0
-      },
-      "activeSkill": {
-        "id": "ACTIVE_CARCOSA_THE_KEEPER",
-        "name": "Age of Summoning",
-        "description": "Summon two Bone Piles after every completed turn."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_CARCOSA_THE_KEEPER",
-          "name": "Blind Strikes",
-          "description": "Basic attack randomly strikes 1 to 5 times."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/the_keeper.png",
-      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/TheKeeper.java"
     },
     {
       "id": "Thorvus",
@@ -55107,84 +55477,6 @@
       ],
       "sprite": "assets/unit_wolf.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Wolf.java"
-    },
-    {
-      "id": "WorldDevourer",
-      "name": "World Devourer",
-      "note": "Enemy — These caverns appear to have been carved by these creatures. Your adventurers have the misfortune of encountering a female in the midst of her breeding grounds.",
-      "description": "These caverns appear to have been carved by these creatures. Your adventurers have the misfortune of encountering a female in the midst of her breeding grounds.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 8000,
-        "constitution": 230,
-        "dexterity": 100,
-        "intelligence": 249,
-        "defense": 193,
-        "magicDefense": 139,
-        "minDamage": 0,
-        "maxDamage": 800,
-        "isMagic": false,
-        "isRanged": false,
-        "xp": 10000,
-        "rarity": 1
-      },
-      "activeSkill": {
-        "id": "ACTIVE_LUNA_WORLDDEVOURER",
-        "name": "Earth Eater",
-        "description": "Deals 300% damage to all enemies, with a 67% chance to miss."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_LUNA_WORLDDEVOURER",
-          "name": "Burrowing",
-          "description": "Attacks 1 enemy for 100% damage, 2 random enemies for 50% damage, and 4 random enemies for 25% damage. Immune to Stun."
-        }
-      ],
-      "drops": [
-        {
-          "itemId": "CosmicGland",
-          "name": "Cosmic Gland",
-          "chance": 0.2222,
-          "minQty": 1,
-          "maxQty": 1,
-          "note": "weight 1000/4500"
-        },
-        {
-          "itemId": "SerpentBone",
-          "name": "Serpent Bone",
-          "chance": 0.2222,
-          "minQty": 3,
-          "maxQty": 3,
-          "note": "weight 1000/4500"
-        },
-        {
-          "itemId": "SerpentMeat",
-          "name": "Serpent Meat",
-          "chance": 0.2222,
-          "minQty": 100,
-          "maxQty": 100,
-          "note": "weight 1000/4500"
-        },
-        {
-          "itemId": "SnakeScales",
-          "name": "Serpent Scales",
-          "chance": 0.2222,
-          "minQty": 10,
-          "maxQty": 10,
-          "note": "weight 1000/4500"
-        },
-        {
-          "itemId": "EarthenCore",
-          "name": "Earthen Core",
-          "chance": 0.1111,
-          "minQty": 1,
-          "maxQty": 1,
-          "note": "weight 500/4500"
-        }
-      ],
-      "locations": [],
-      "sprite": "assets/world_devourer.png",
-      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/WorldDevourer.java"
     },
     {
       "id": "Wurm",
@@ -64270,7 +64562,7 @@
     {
       "id": "TheDesert",
       "name": "The Desert",
-      "note": "Dungeon — Party size 4, 8 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 8 enemies, 1 boss",
       "type": "Dungeon",
       "order": 2,
       "unlockCondition": "",
@@ -64356,7 +64648,7 @@
     {
       "id": "EternalBattlefield",
       "name": "Eternal Battlefield",
-      "note": "Dungeon — Party size 4, 8 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 8 enemies, 1 boss",
       "type": "Dungeon",
       "order": 3,
       "unlockCondition": "",
@@ -64434,7 +64726,7 @@
     {
       "id": "TheGoldenCity",
       "name": "The Golden City",
-      "note": "Dungeon — Party size 4, 9 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 9 enemies, 1 boss",
       "type": "Dungeon",
       "order": 4,
       "unlockCondition": "",
@@ -64542,7 +64834,7 @@
     {
       "id": "BlackwaterPort",
       "name": "Blackwater Port",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss",
       "type": "Dungeon",
       "order": 5,
       "unlockCondition": "",
@@ -64638,7 +64930,7 @@
     {
       "id": "FrostbitePeaks",
       "name": "Frostbite Peaks",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss",
       "type": "Dungeon",
       "order": 6,
       "unlockCondition": "",
@@ -64734,7 +65026,7 @@
     {
       "id": "ObsidianMines",
       "name": "Obsidian Mines",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss",
       "type": "Dungeon",
       "order": 7,
       "unlockCondition": "",
@@ -64806,7 +65098,7 @@
     {
       "id": "TheSouthernGrove",
       "name": "The Southern Grove",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses, darkness 15",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss, darkness 15",
       "type": "Dungeon",
       "order": 8,
       "unlockCondition": "",
@@ -64878,7 +65170,7 @@
     {
       "id": "BarrenWastelands",
       "name": "Barren Wastelands",
-      "note": "Dungeon — Party size 4, 6 enemies, 1 bosses",
+      "note": "Dungeon — Party size 4, 6 enemies, 1 boss",
       "type": "Dungeon",
       "order": 9,
       "unlockCondition": "",
@@ -64935,7 +65227,7 @@
     {
       "id": "HiddenCityOfLarox",
       "name": "Hidden City of Larox",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses, darkness 8",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss, darkness 8",
       "type": "Dungeon",
       "order": 10,
       "unlockCondition": "",
@@ -64998,7 +65290,7 @@
     {
       "id": "LostLands",
       "name": "Lost Lands",
-      "note": "Dungeon — Party size 4, 7 enemies, 1 bosses, darkness 12",
+      "note": "Dungeon — Party size 4, 7 enemies, 1 boss, darkness 12",
       "type": "Dungeon",
       "order": 11,
       "unlockCondition": "",
@@ -65070,7 +65362,7 @@
     {
       "id": "SnakePits",
       "name": "Snake Pits",
-      "note": "Dungeon — Party size 5, 1 enemies, 1 bosses, darkness 35",
+      "note": "Dungeon — Party size 5, 9 enemies, 2 bosses, darkness 35",
       "type": "Dungeon",
       "order": 12,
       "unlockCondition": "",
@@ -65082,12 +65374,64 @@
           "name": "Snake Lord",
           "isBoss": true,
           "note": "Hidden Hero encounter"
+        },
+        {
+          "enemyId": "Serpentide",
+          "name": "Serpentide",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "SerpentGuard",
+          "name": "Serpent Guard",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "SnakeTamer",
+          "name": "Snake Tamer",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "GreenSnake",
+          "name": "Green Snake",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "RedSnake",
+          "name": "Red Snake",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "BlueSnake",
+          "name": "Blue Snake",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "GoldSnake",
+          "name": "Gold Snake",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "WorldDevourer",
+          "name": "World Devourer",
+          "isBoss": true,
+          "note": "Dungeon boss"
         }
       ],
       "bosses": [
         {
           "enemyId": "SnakeLordEnemy",
           "name": "Snake Lord"
+        },
+        {
+          "enemyId": "WorldDevourer",
+          "name": "World Devourer"
         }
       ],
       "directDrops": [
@@ -65098,6 +65442,30 @@
           "minQty": 1,
           "maxQty": 1,
           "note": "Room search / treasure event"
+        },
+        {
+          "itemId": "EbonyOre",
+          "name": "Ebony Ore",
+          "chance": null,
+          "minQty": 1,
+          "maxQty": 13,
+          "note": "Room search ebony vein event"
+        },
+        {
+          "itemId": "SnakeScales",
+          "name": "Serpent Scales",
+          "chance": null,
+          "minQty": 20,
+          "maxQty": 20,
+          "note": "Room search collapsed shelf event"
+        },
+        {
+          "itemId": "SerpentBone",
+          "name": "Serpent Bone",
+          "chance": null,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "Room search collapsed shelf event (50%)"
         }
       ],
       "sprite": "assets/summary_snake_pit.png",
@@ -65106,14 +65474,130 @@
     {
       "id": "MetropolisBathedInYellow",
       "name": "Metropolis bathed in Yellow",
-      "note": "Dungeon — Party size 5, 0 enemies, 0 bosses",
+      "note": "Dungeon — Party size 5, 17 enemies, 3 bosses",
       "type": "Dungeon",
       "order": 13,
       "unlockCondition": "",
       "partySize": 5,
       "darkness": 0,
-      "enemies": [],
-      "bosses": [],
+      "enemies": [
+        {
+          "enemyId": "HorselessCarriage",
+          "name": "Horseless Carriage",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "PoetInYellow",
+          "name": "Poet in Yellow",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "Hitman",
+          "name": "Hitman",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "Militia",
+          "name": "Militia",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "Gunman",
+          "name": "Gunman",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "ManMadeDragon",
+          "name": "Man-made Dragon",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "BonePile",
+          "name": "Bone Pile",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "BonePterodactyl",
+          "name": "Bone Pterodactyl",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "BoneVelociraptor",
+          "name": "Bone Velociraptor",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "BoneTRex",
+          "name": "Bone T-Rex",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "TheKeeper",
+          "name": "The Keeper",
+          "isBoss": true,
+          "note": "Museum boss (Wave 5)"
+        },
+        {
+          "enemyId": "LargeMetalMonstrosity",
+          "name": "Large Metal Monstrosity",
+          "isBoss": true,
+          "note": "Military Base boss (Wave 5)"
+        },
+        {
+          "enemyId": "Prisoner",
+          "name": "Prisoner",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "ManDevourer",
+          "name": "Man Devourer",
+          "isBoss": true,
+          "note": "Prison boss (Wave 5)"
+        },
+        {
+          "enemyId": "CivilianA",
+          "name": "Civilian",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "CivilianB",
+          "name": "Civilian",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "CivilianC",
+          "name": "Civilian",
+          "isBoss": false,
+          "note": ""
+        }
+      ],
+      "bosses": [
+        {
+          "enemyId": "TheKeeper",
+          "name": "The Keeper"
+        },
+        {
+          "enemyId": "LargeMetalMonstrosity",
+          "name": "Large Metal Monstrosity"
+        },
+        {
+          "enemyId": "ManDevourer",
+          "name": "Man Devourer"
+        }
+      ],
       "directDrops": [],
       "sprite": "assets/summary_yellow.png",
       "sourceFile": "13_dungeons.md::storage/data/places/dungeons/MetropolisBathedInYellow.java"
@@ -65458,7 +65942,7 @@
     {
       "id": "SleepingPlanet",
       "name": "Sleeping Planet",
-      "note": "Raid — Party size 14, 5 enemies, 1 bosses",
+      "note": "Raid — Party size 14, 5 enemies, 1 boss",
       "type": "Raid",
       "order": 107,
       "unlockCondition": "",
@@ -65509,7 +65993,7 @@
     {
       "id": "SorrowfulSeas",
       "name": "Sorrowful Seas",
-      "note": "Raid — Party size 14, 1 enemies, 0 bosses, darkness 75",
+      "note": "Raid — Party size 14, 1 enemy, 0 bosses, darkness 75",
       "type": "Raid",
       "order": 108,
       "unlockCondition": "",
@@ -65678,7 +66162,7 @@
     {
       "id": "TheDreadfulAscent",
       "name": "The Dreadful Ascent",
-      "note": "Raid — Party size 8, 3 enemies, 1 bosses",
+      "note": "Raid — Party size 8, 3 enemies, 1 boss",
       "type": "Raid",
       "order": 112,
       "unlockCondition": "",
@@ -65830,7 +66314,7 @@
     {
       "id": "TheTower",
       "name": "The Tower",
-      "note": "Raid — Party size 14, 7 enemies, 1 bosses",
+      "note": "Raid — Party size 14, 7 enemies, 1 boss",
       "type": "Raid",
       "order": 115,
       "unlockCondition": "",

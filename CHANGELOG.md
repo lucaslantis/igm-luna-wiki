@@ -9,6 +9,19 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Populate Missing Enemy & Boss Pools for Snake Pits & Metropolis bathed in Yellow
+
+### What Changed
+- **Snake Pits (`1 -> 9` enemies, `1 -> 2` bosses, `1 -> 4` direct drops):** Populated the full enemy roster (`Serpentide`, `Serpent Guard`, `Snake Tamer`, `Green Snake`, `Red Snake`, `Blue Snake`, `Gold Snake`, `World Devourer` [Boss], and `Snake Lord` [Hidden Hero Boss]) plus room search drops (`Serpent Egg`, `Ebony Ore`, `Snake Scales`, `Serpent Bone`).
+- **Metropolis bathed in Yellow (`0 -> 17` enemies, `0 -> 3` bosses):** Populated all street formations and Museum / Military Base / Prison wave encounters (`Civilian` A/B/C, `Horseless Carriage`, `Poet in Yellow`, `Hitman`, `Militia`, `Gunman`, `Man-made Dragon`, `Bone Pile`, `Bone Pterodactyl`, `Bone Velociraptor`, `Bone T-Rex`, `Prisoner`, plus Wave 5 site bosses `The Keeper`, `Large Metal Monstrosity`, and `Man Devourer`).
+- **Reverse Cross-Linking & Grammar:** Re-linked `enemies[].locations` and `items[].droppedBy[].locations` for both dungeons (without modifying the other 26 dungeons/raids) and fixed singular/plural grammar in dungeon summary notes (`1 enemy, 1 boss`).
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.7` to `igm-luna-wiki-offline-v2.1.8` while preserving all `1,353` precache entries (`1,346` assets).
+
+### Purpose
+Ensure LunaV2.1's two endgame expansion dungeons display their complete monster rosters, bosses, and drop links instead of empty/partial tables.
+
+---
+
 ## `v2-1` — Spoiler-Free Hidden Hero Pages (Clue Only)
 
 ### What Changed
