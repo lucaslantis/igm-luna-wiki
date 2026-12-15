@@ -9,6 +9,19 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Reorganize Items Tabs & Add Weapon / Armor / Consumable Sub-Filters
+
+### What Changed
+- **Reorganized Top-Level Items Tabs (`index.html`):** Updated the Items filter bar to logical RPG order — `All`, `Weapon` (160), `Armor` (114), `Accessory` (142), `Consumable` (111), `Evo Vial` (6), and `Material` (208). Grouped `Food` (82), `Potion` (11), `Egg` (8), and general `Consumable` (10) items under `Consumable`, and excluded the 10 non-inventory HQ `Upgrade` entries from the Items list, sidebar/overview counters (`741`), and global search while keeping `#item/<id>` routes intact.
+- **Contextual Sub-Filter Pills (`index.html`):** Added a secondary sub-filter bar that appears when browsing **Weapon** (`All`, `Sword`, `Axe`, `Dagger`, `Staff`, `Bow`), **Armor** (`All`, `Heavy Armor`, `Medium Armor`, `Light Armor`), or **Consumable** (`All`, `Food`, `Potion`, `Egg`, `Other`), automatically resetting to `All` when switching top-level tabs or navigation pages.
+- **Subtype Badges in Items Table:** Displayed weapon and armor subtype tags (e.g. `Weapon` + `Sword`, `Armor` + `Heavy Armor`) in the Meta column alongside preserved `Food` / `Potion` / `Egg` / `Consumable` badges.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.8` to `igm-luna-wiki-offline-v2.1.9` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Make browsing the 741 inventory items faster and cleaner by grouping consumables, hiding non-inventory headquarters upgrades from the items list, and letting players drill directly into specific weapon types, armor classes, and consumable categories.
+
+---
+
 ## `v2-1` — Populate Missing Enemy & Boss Pools for Snake Pits & Metropolis bathed in Yellow
 
 ### What Changed

@@ -61,6 +61,10 @@ tr.rowlink:hover{background:#2b1520}
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
 .pill{border:1px solid var(--line);background:#1b1119;color:#dfcbd1;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:600}
 .pill:hover,.pill.active{background:#52182b;border-color:var(--red);color:#fff}
+.subpills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-6px 0 14px;padding:7px 10px;background:#170f16;border:1px solid #3c1e2a;border-radius:10px}
+.subpills-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-right:4px}
+.subpill{border:1px solid #4a2232;background:#1f131c;color:#d6c0c8;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600}
+.subpill:hover,.subpill.active{background:#662036;border-color:var(--pink);color:#fff}
 .quick{cursor:pointer;text-align:left;width:100%;color:inherit}.quick:hover{border-color:#a52a47}
 .thumb{width:50px;height:50px;object-fit:contain;background:#100b10;border:1px solid #482131;border-radius:9px;padding:3px;display:block}
 .thumb-sm{width:30px;height:30px;object-fit:contain;background:#100b10;border:1px solid #482131;border-radius:7px;padding:2px;flex:none}
@@ -176,9 +180,18 @@ footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:
   <main id="main"><div class="empty">Loading LunaV2.1 database…</div></main>
 </div>
 <script>
-let db=null,catalog=[],query='',activeFilter='All',lastListPage='home';
+let db=null,catalog=[],query='',activeFilter='All',activeSubFilter='All',lastListPage='home';
 let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false;
 const BRANCH_ORDER=['Footman','Apprentice','Archer','Rogue','Outlander'];
+const ITEM_TAB_ORDER=['Weapon','Armor','Accessory','Consumable','Evo Vial','Material'];
+const CONSUMABLE_CATS=new Set(['Food','Potion','Egg','Consumable']);
+const ITEM_SUBFILTERS={
+  Weapon:{label:'Weapon Type',order:['Sword','Axe','Dagger','Staff','Bow'],fn:x=>x.slot||''},
+  Armor:{label:'Armor Class',order:['Heavy Armor','Medium Armor','Light Armor'],fn:x=>x.slot||''},
+  Consumable:{label:'Consumable Type',order:['Food','Potion','Egg','Other'],fn:x=>x.category==='Consumable'?'Other':(x.category||'Other')}
+};
+function visibleItems(){return (db?.items||[]).filter(x=>x.category!=='Upgrade');}
+function itemTopCategory(x){return CONSUMABLE_CATS.has(x.category)?'Consumable':(x.category||'Misc');}
 const byId={item:new Map(),recipe:new Map(),enemy:new Map(),dungeon:new Map(),hero:new Map(),hidden:new Map(),pet:new Map()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -267,7 +280,7 @@ function indexData(){
   setCnt('cnt-areas',(db.dungeons||[]).length);
   setCnt('cnt-enemies',(db.enemies||[]).length);
   setCnt('cnt-heroes',(db.heroes||[]).length+(db.hiddenHeroes||[]).length);
-  setCnt('cnt-items',(db.items||[]).length);
+  setCnt('cnt-items',visibleItems().length);
   setCnt('cnt-pets',(db.pets||[]).length);
   setCnt('cnt-doctrines',(db.doctrine?.trees||[]).length);
   setCnt('cnt-achievements',(db.achievements?.records||[]).length);
@@ -281,7 +294,7 @@ function renderHome(){
   const cEnemies=(db.enemies||[]).length;
   const cHeroes=(db.heroes||[]).length;
   const cHidden=(db.hiddenHeroes||[]).length;
-  const cItems=(db.items||[]).length;
+  const cItems=visibleItems().length;
   const cRecipes=(db.recipes||[]).length;
   const cPets=(db.pets||[]).length;
   const cDoctrines=(db.doctrine?.trees||[]).length;
@@ -613,7 +626,7 @@ function renderList(pageKey){
     enemies:{key:'enemies',detail:'enemy',title:'Monsters',desc:'Click any monster or boss to inspect full stats, skills, drop table, and locations.',filterFn:x=>x.isBoss?'Boss':'Regular'},
     heroes:{key:'heroes',detail:'hero',title:'Classes',desc:'Click any class to inspect promotion links, stats, skills, and Plus1–Plus5 ascensions.',filterFn:x=>x.branch||'Other'},
     hidden:{key:'hiddenHeroes',detail:'hidden',title:'Hidden Heroes',desc:'Click any Hidden Hero to inspect unlock rules, boss encounter, traits, stats, and rank scaling.',filterFn:null},
-    items:{key:'items',detail:'item',title:'Items',desc:'Click any item to inspect stats, crafting recipe, recipes it is used in, and exact monster/dungeon drops.',filterFn:x=>x.category||'Misc'},
+    items:{list:visibleItems(),key:'items',detail:'item',title:'Items',desc:'Click any item to inspect stats, crafting recipe, recipes it is used in, and exact monster/dungeon drops.',filterFn:itemTopCategory,tabOrder:ITEM_TAB_ORDER,subFilters:ITEM_SUBFILTERS},
     recipes:{key:'recipes',detail:'recipe',title:'Recipes',desc:'All verified LunaV2.1 crafting recipes. Click any recipe to view clickable ingredients and output item.',filterFn:null},
     pets:{key:'pets',detail:'pet',title:'Pets',desc:'All LunaV2.1 pets across 8 families. Click any pet to inspect its egg source, guaranteed traits, and scaling.',filterFn:x=>x.familyName||x.family||'Other'},
     achievements:{list:db.achievements?.records||[],detail:null,title:'Achievements',desc:'All LunaV2.1 achievements with unlock conditions and gem rewards.',filterFn:x=>x.category==='Hidden Hero'?'Hidden Hero':'General'},
@@ -624,17 +637,33 @@ function renderList(pageKey){
 
   const raw=cfg.list||(db[cfg.key]||[]);
   let pillsHtml='';
+  let subPillsHtml='';
+  let subCfg=null;
   if(cfg.filterFn){
-    const cats=['All',...Array.from(new Set(raw.map(cfg.filterFn))).sort()];
-    if(!cats.includes(activeFilter))activeFilter='All';
+    const seen=new Set(raw.map(cfg.filterFn));
+    const ordered=cfg.tabOrder?[...cfg.tabOrder.filter(c=>seen.has(c)),...Array.from(seen).filter(c=>!cfg.tabOrder.includes(c)).sort()]:Array.from(seen).sort();
+    const cats=['All',...ordered];
+    if(!cats.includes(activeFilter)){activeFilter='All';activeSubFilter='All';}
     pillsHtml=`<div class="pills">${cats.map(c=>`<button class="pill${c===activeFilter?' active':''}" data-filter="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+    if(cfg.subFilters && cfg.subFilters[activeFilter]){
+      subCfg=cfg.subFilters[activeFilter];
+      const subSeen=new Set(raw.filter(x=>cfg.filterFn(x)===activeFilter).map(subCfg.fn).filter(Boolean));
+      const subOrdered=[...subCfg.order.filter(s=>subSeen.has(s)),...Array.from(subSeen).filter(s=>!subCfg.order.includes(s)).sort()];
+      const subCats=['All',...subOrdered];
+      if(!subCats.includes(activeSubFilter))activeSubFilter='All';
+      subPillsHtml=`<div class="subpills"><span class="subpills-lbl">${esc(subCfg.label)}:</span>${subCats.map(s=>`<button class="subpill${s===activeSubFilter?' active':''}" data-subfilter="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+    }else{
+      activeSubFilter='All';
+    }
   }else{
     activeFilter='All';
+    activeSubFilter='All';
   }
 
   const q=query.trim().toLowerCase();
   const filtered=raw.filter(x=>{
     if(cfg.filterFn && activeFilter!=='All' && cfg.filterFn(x)!==activeFilter)return false;
+    if(subCfg && activeSubFilter!=='All' && subCfg.fn(x)!==activeSubFilter)return false;
     if(!q)return true;
     const petAb=(x.guaranteedFirstAbilities||[]).flatMap(a=>[a.name,a.id,a.description,a.scaling]);
     const hay=[x.name,x.id,x.note,x.description,x.unlockCondition,x.category,x.slot,x.branch,x.type,x.area,x.achievementTitle,x.familyName,x.eggName,x.rarity,...petAb].filter(Boolean).join(' ').toLowerCase();
@@ -699,7 +728,8 @@ function renderList(pageKey){
       let meta='';
       let summary=x.note||x.description||'';
       if(pageKey==='items'){
-        meta=`<span class="tag soft">${esc(x.category||'Item')}</span>${x.rarity==='Ultra Rare'?' <span class="tag gold">Ultra Rare</span>':''}`;
+        const subTag=(x.category==='Weapon'||x.category==='Armor')&&x.slot&&x.slot!==x.category?` <span class="tag">${esc(x.slot)}</span>`:'';
+        meta=`<span class="tag soft">${esc(x.category||'Item')}</span>${subTag}${x.rarity==='Ultra Rare'?' <span class="tag gold">Ultra Rare</span>':''}`;
       }else if(pageKey==='heroes'){
         meta=`<span class="tag">T${esc(x.tier||'?')}</span> <span class="tag soft">${esc(x.branch||'')}</span>`;
       }else if(pageKey==='enemies'){
@@ -728,6 +758,7 @@ function renderList(pageKey){
     <div class="head"><div><h2>${esc(cfg.title)}</h2><p>${esc(cfg.desc)}</p></div><span class="tag">${filtered.length} / ${raw.length} ENTRIES</span></div>
     <div class="tools"><input id="localSearch" type="search" placeholder="Filter ${esc(cfg.title.toLowerCase())}…" value="${esc(query)}"></div>
     ${pillsHtml}
+    ${subPillsHtml}
     <div id="content">${content}</div>
     ${footer}`;
 
@@ -741,7 +772,10 @@ function renderList(pageKey){
     });
   }
   document.querySelectorAll('.pill[data-filter]').forEach(btn=>{
-    btn.addEventListener('click',()=>{activeFilter=btn.dataset.filter;renderList(pageKey);});
+    btn.addEventListener('click',()=>{activeFilter=btn.dataset.filter;activeSubFilter='All';renderList(pageKey);});
+  });
+  document.querySelectorAll('.subpill[data-subfilter]').forEach(btn=>{
+    btn.addEventListener('click',()=>{activeSubFilter=btn.dataset.subfilter;renderList(pageKey);});
   });
 }
 
@@ -1171,7 +1205,7 @@ function renderGlobalSearch(qStr){
   const q=qStr.trim().toLowerCase();
   if(!q){renderHome();return;}
   const groups=[
-    {label:'Items',list:db.items||[],route:'item',key:'items'},
+    {label:'Items',list:visibleItems(),route:'item',key:'items'},
     {label:'Recipes',list:db.recipes||[],route:'recipe',key:'recipes'},
     {label:'Monsters',list:db.enemies||[],route:'enemy',key:'enemies'},
     {label:'Areas & Raids',list:db.dungeons||[],route:'dungeon',key:'dungeons'},
@@ -1241,7 +1275,7 @@ async function load(){
 
 window.addEventListener('hashchange',renderFromHash);
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{
-  query='';activeFilter='All';
+  query='';activeFilter='All';activeSubFilter='All';
   if(b.dataset.page==='heroes'&&selectedBranch==='__hidden__')selectedBranch='Footman';
   const gs=$('globalSearch');if(gs)gs.value='';
   go('#'+b.dataset.page);
