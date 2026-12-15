@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Consolidated Sidebar Navigation (Hidden Heroes Inside Classes)
+
+### What Changed
+- **Hidden Heroes Moved into Classes (`index.html`):** Removed the standalone `Hidden Heroes` sidebar link and added **★ Hidden Heroes** (`12 heroes`) as the 6th branch tab inside **Classes** (responsive 6-column desktop grid alongside Footman, Apprentice, Archer, Rogue, and Outlander). Updated the `Classes` sidebar counter to the combined `194` total and header badge to `182 CLASSES • 12 HIDDEN`, hiding tree-only buttons when the Hidden Heroes tab is active.
+- **Removed `Recipes` & `Upgrades` Sidebar Menus:** Removed standalone `Recipes` and `Upgrades` links from the left sidebar and Overview cards to keep navigation concise while preserving all `compendium.json` data and the `#recipe/<id>` and `#hidden/<id>` detail routes (with `#hidden` / `#hidden-heroes` routing directly into the Hidden Heroes tab inside Classes).
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.5` to `igm-luna-wiki-offline-v2.1.6` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Streamline the sidebar from 12 items down to 9 focused destinations and group all playable units (standard branch classes and Hidden Heroes) together in one unified Classes view without breaking any crafting or detail cross-links.
+
+---
+
 ## `v2-1` — Cleaner Player-Facing UI & Simplified Achievements Categories
 
 ### What Changed

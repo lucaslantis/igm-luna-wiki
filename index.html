@@ -88,12 +88,16 @@ tr.rowlink:hover{background:#2b1520}
 .skillcard b{color:#ffccd6;display:block;margin-bottom:3px}
 .skillcard p{margin:0;color:#e5d2d8;font-size:13px}
 .name-link{color:#ffe7eb;font-weight:650}.name-link:hover{color:var(--pink);text-decoration:underline}
-.branch-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0 16px}
-.branch-card{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--text);text-align:left;transition:border-color .15s,transform .15s,background .15s}
+.branch-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.branch-card{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--text);text-align:left;transition:border-color .15s,transform .15s,background .15s;min-width:0}
 .branch-card:hover{border-color:#9e334d;transform:translateY(-1px)}
 .branch-card.active{border-color:var(--red);background:linear-gradient(135deg,#52172b,#25121d);box-shadow:0 6px 20px #8f102b33}
-.branch-card b{display:block;font-size:14px;color:#fff2f4}
-.branch-card small{color:var(--pink);font-size:11px}
+.branch-card.hidden-branch{border-color:#6b4a20}
+.branch-card.hidden-branch.active{border-color:#e0a749;background:linear-gradient(135deg,#4f3314,#241512);box-shadow:0 6px 20px #8f5a1033}
+.branch-card b{display:block;font-size:13px;color:#fff2f4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.branch-card small{color:var(--pink);font-size:11px;white-space:nowrap}
+@media(max-width:1180px){.branch-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.branch-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tree-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 16px}
 .tree-toolbar input{flex:1;min-width:200px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#1a1119;color:var(--text);outline:none}
 .tree-toolbar input:focus{border-color:var(--red)}
@@ -154,7 +158,7 @@ footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:
 </style></head><body>
 <header><div class="top">
   <a class="brand" href="#home"><div class="mark">L</div><div><b>IGM Luna Wiki</b><small>LUNAV2.1 RELATIONAL DATABASE</small></div></a>
-  <div class="search"><input id="globalSearch" type="search" placeholder="Search items, recipes, monsters, dungeons, classes, hidden heroes…"></div>
+  <div class="search"><input id="globalSearch" type="search" placeholder="Search items, monsters, dungeons, classes, hidden heroes, pets…"></div>
 </div></header>
 <div class="shell">
   <nav>
@@ -163,14 +167,11 @@ footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:
     <button class="navbtn" data-page="areas"><span>▦ Areas &amp; Raids</span><span class="navcnt" id="cnt-areas">–</span></button>
     <button class="navbtn" data-page="enemies"><span>♟ Monsters</span><span class="navcnt" id="cnt-enemies">–</span></button>
     <button class="navbtn" data-page="heroes"><span>♜ Classes</span><span class="navcnt" id="cnt-heroes">–</span></button>
-    <button class="navbtn" data-page="hidden"><span>★ Hidden Heroes</span><span class="navcnt" id="cnt-hidden">–</span></button>
     <button class="navbtn" data-page="items"><span>✦ Items</span><span class="navcnt" id="cnt-items">–</span></button>
-    <button class="navbtn" data-page="recipes"><span>⚒ Recipes</span><span class="navcnt" id="cnt-recipes">–</span></button>
     <button class="navbtn" data-page="pets"><span>◇ Pets</span><span class="navcnt" id="cnt-pets">–</span></button>
     <button class="navbtn" data-page="doctrines"><span>❖ Doctrines</span><span class="navcnt" id="cnt-doctrines">–</span></button>
     <button class="navbtn" data-page="achievements"><span>★ Achievements</span><span class="navcnt" id="cnt-achievements">–</span></button>
     <button class="navbtn" data-page="statuses"><span>⚡ Status Effects</span><span class="navcnt" id="cnt-statuses">–</span></button>
-    <button class="navbtn" data-page="upgrades"><span>▲ Upgrades</span><span class="navcnt" id="cnt-upgrades">–</span></button>
   </nav>
   <main id="main"><div class="empty">Loading LunaV2.1 database…</div></main>
 </div>
@@ -265,15 +266,12 @@ function indexData(){
   const setCnt=(id,n)=>{const el=$(id);if(el)el.textContent=n;};
   setCnt('cnt-areas',(db.dungeons||[]).length);
   setCnt('cnt-enemies',(db.enemies||[]).length);
-  setCnt('cnt-heroes',(db.heroes||[]).length);
-  setCnt('cnt-hidden',(db.hiddenHeroes||[]).length);
+  setCnt('cnt-heroes',(db.heroes||[]).length+(db.hiddenHeroes||[]).length);
   setCnt('cnt-items',(db.items||[]).length);
-  setCnt('cnt-recipes',(db.recipes||[]).length);
   setCnt('cnt-pets',(db.pets||[]).length);
   setCnt('cnt-doctrines',(db.doctrine?.trees||[]).length);
   setCnt('cnt-achievements',(db.achievements?.records||[]).length);
   setCnt('cnt-statuses',(db.statusEffects||[]).length);
-  setCnt('cnt-upgrades',(db.upgrades||[]).length);
 }
 
 function renderHome(){
@@ -298,15 +296,12 @@ function renderHome(){
   const cards=[
     ['areas','▦',`Areas & Raids (${cAreas})`,`${cDungeons} Dungeons & ${cRaids} Raids with enemy pools, bosses, and direct drops.`],
     ['enemies','♟',`Monsters (${cEnemies})`,`Full LunaV2.1 bestiary (${cBosses} bosses) with stats, skills, drops, and locations.`],
-    ['heroes','♜',`Classes (${cHeroes})`,`Complete class progression trees (T1–T10), skills, stats, and Plus1–Plus5 ascensions.`],
-    ['hidden','★',`Hidden Heroes (${cHidden})`,`All ${cHidden} Hidden Heroes with achievement clues, unlock rules, bosses, and kits.`],
-    ['items','✦',`Items (${cItems})`,`Weapons, armor, accessories, materials, eggs & vials with full drop/recipe links.`],
-    ['recipes','⚒',`Recipes (${cRecipes})`,`All ${cRecipes} verified crafting recipes with clickable ingredients and outputs.`],
+    ['heroes','♜',`Classes (${cHeroes + cHidden})`,`${cHeroes} branch classes (T1–T10) & ${cHidden} Hidden Heroes with skills, stats, and ascensions.`],
+    ['items','✦',`Items (${cItems})`,`Weapons, armor, accessories, materials, eggs & vials with full drop and crafting links.`],
     ['pets','◇',`Pets (${cPets})`,`All ${cPets} LunaV2.1 pets across 8 families with clickable eggs, traits, and scaling.`],
     ['doctrines','❖',`Doctrines (${cDoctrines})`,`${cDoctrines} ascension Doctrine trees and ${cDocAbilities} abilities with point costs & tiers.`],
     ['achievements','★',`Achievements (${cAch})`,`All ${cAch} General & Hidden Hero achievements with unlock conditions and gem rewards.`],
-    ['statuses','⚡',`Status Effects (${cStatuses})`,`All ${cStatuses} combat buffs and debuffs with icons and mechanics.`],
-    ['upgrades','▲',`Upgrades (${cUpgrades})`,`All ${cUpgrades} permanent Headquarters upgrades with gem costs and purchase caps.`]
+    ['statuses','⚡',`Status Effects (${cStatuses})`,`All ${cStatuses} Toxicology combat buffs and debuffs with icons and mechanics.`]
   ];
 
   $('main').innerHTML=`
@@ -395,7 +390,7 @@ function toggleShowAllSkills(){
 function selectBranch(branch){
   selectedBranch=branch;
   heroSearch='';
-  initDefaultExpanded(branch);
+  if(branch!=='__hidden__')initDefaultExpanded(branch);
   renderHeroesTree();
 }
 
@@ -403,9 +398,12 @@ function renderHeroesTree(){
   setActiveNav('heroes');
   lastListPage='heroes';
   const branches=getBranchNames();
-  if(!branches.includes(selectedBranch))selectedBranch=branches[0]||'Footman';
-  if(!expandedNodes)initDefaultExpanded(selectedBranch);
+  const isHiddenTab=selectedBranch==='__hidden__';
+  if(!isHiddenTab&&!branches.includes(selectedBranch))selectedBranch=branches[0]||'Footman';
+  if(!isHiddenTab&&!expandedNodes)initDefaultExpanded(selectedBranch);
 
+  const hiddenList=db.hiddenHeroes||[];
+  const hiddenIcon=imageFor(hiddenList.find(h=>h.id==='HiddenDireWolf')||hiddenList[0],'hidden');
   const branchCards=branches.map(b=>{
     const bList=(db.heroes||[]).filter(h=>(h.branch||'Other')===b);
     const root=bList.find(h=>h.id===b)||bList.find(h=>h.tier===1)||bList[0];
@@ -414,108 +412,132 @@ function renderHeroesTree(){
       ${imgTag(img,b,'tree-sprite')}
       <div><b>${esc(b)}</b><small>${bList.length} classes</small></div>
     </button>`;
-  }).join('');
+  }).join('')+`<button class="branch-card hidden-branch${isHiddenTab?' active':''}" onclick="selectBranch('__hidden__')">
+    ${imgTag(hiddenIcon,'Hidden Heroes','tree-sprite')}
+    <div><b>★ Hidden Heroes</b><small>${hiddenList.length} heroes</small></div>
+  </button>`;
 
-  const {list,treeRoots,unlinked}=buildBranchTreeData(selectedBranch);
   const q=heroSearch.trim().toLowerCase();
+  let toolbarHtml='';
+  let mainContent='';
 
-  function heroMatches(h){
-    if(!q)return true;
-    const act=h.activeSkill?.name||'';
-    const pas=(h.passiveSkills||[]).map(p=>p?.name||'').join(' ');
-    return (h.name+' '+h.id+' '+act+' '+pas).toLowerCase().includes(q);
-  }
-
-  function filterNode(node){
-    const kids=node.children.map(filterNode).filter(Boolean);
-    if(heroMatches(node.hero)||kids.length){
-      return {hero:node.hero,children:kids};
-    }
-    return null;
-  }
-
-  const visibleRoots=q?treeRoots.map(filterNode).filter(Boolean):treeRoots;
-  const visibleUnlinked=q?unlinked.filter(heroMatches):unlinked;
-
-  function renderNodeRow(h,hasKids,isOpen){
-    const img=imageFor(h,'hero');
-    const t=h.tier||'?';
-    const isT10=t===10||h.promotionType==='PromotionRune';
-    const chevHtml=hasKids
-      ?`<button class="chev" type="button" title="${isOpen?'Collapse':'Expand'}" onclick="event.stopPropagation();toggleTreeNode('${esc(h.id)}')">${isOpen?'▼':'▶'}</button>`
-      :`<span class="chev-spacer">•</span>`;
-    const runeBadge=isT10?`<span class="rune-tag" title="Requires Promotion Rune at Ascended Lv.45">✦ Promotion Rune • Ascended Lv.45</span>`:'';
-    const actPill=h.activeSkill?`<span class="skill-pill active-sk" title="Active Skill">${esc(h.activeSkill.name||h.activeSkill.id)}</span>`:'';
-    const pasPills=(h.passiveSkills||[]).filter(Boolean).map(p=>`<span class="skill-pill passive-sk" title="Passive Skill">${esc(p.name||p.id)}</span>`).join('');
-    return `<div class="tree-node${isT10?' t10':''}" onclick="go('#hero/${encodeURIComponent(h.id)}')">
-      ${chevHtml}
-      <span class="tier-badge${isT10?' t10':''}">T${esc(t)}</span>
-      ${imgTag(img,h.name,'tree-sprite')}
-      <span class="tree-name">${esc(h.name)}</span>
-      ${runeBadge}
-      <div class="skill-pills">${actPill}${pasPills}</div>
-    </div>`;
-  }
-
-  function renderSkillDrawer(h){
-    if(!showAllSkills)return '';
-    const isT10=h.tier===10||h.promotionType==='PromotionRune';
-    const rows=[];
-    if(h.activeSkill){
-      rows.push(`<div class="sd-row"><span class="sd-lbl act">Active</span><b>${esc(h.activeSkill.name||h.activeSkill.id)}:</b> ${esc(h.activeSkill.description||'No description.')}</div>`);
-    }
-    (h.passiveSkills||[]).filter(Boolean).forEach(p=>{
-      rows.push(`<div class="sd-row"><span class="sd-lbl pas">Passive</span><b>${esc(p.name||p.id)}:</b> ${esc(p.description||'No description.')}</div>`);
+  if(isHiddenTab){
+    const visHidden=hiddenList.filter(h=>{
+      if(!q)return true;
+      const hay=[h.name,h.area,h.achievementTitle,h.clue,h.note,h.unlockCondition].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
     });
-    if(isT10&&h.promotionRequirement){
-      rows.push(`<div class="sd-row"><span class="sd-lbl rune">Promotion Rune</span>${esc(h.promotionRequirement)}</div>`);
+    toolbarHtml=`<input id="heroTreeSearch" type="search" placeholder="Filter Hidden Heroes by name, area, or clue…" value="${esc(heroSearch)}">`;
+    mainContent=visHidden.length?`<div class="cards">${visHidden.map(h=>{
+      const img=imageFor(h,'hidden');
+      return `<a class="card" href="#hidden/${encodeURIComponent(h.id)}">
+        ${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(h.name)}" style="width:100%;height:125px;object-fit:contain;background:#100b10;border-radius:9px;margin-bottom:10px">`:''}
+        <span class="tag">${esc(h.achievementTitle||'HIDDEN HERO')}</span>
+        <b style="margin-top:8px">${esc(h.name)}</b>
+        <small>${esc(h.area||'Unknown Area')}</small>
+        <div class="clue">${esc(h.clue||h.note||'')}</div>
+      </a>`;
+    }).join('')}</div>`:'<div class="empty">No matching hidden heroes.</div>';
+  }else{
+    const {list,treeRoots,unlinked}=buildBranchTreeData(selectedBranch);
+
+    function heroMatches(h){
+      if(!q)return true;
+      const act=h.activeSkill?.name||'';
+      const pas=(h.passiveSkills||[]).map(p=>p?.name||'').join(' ');
+      return (h.name+' '+h.id+' '+act+' '+pas).toLowerCase().includes(q);
     }
-    return rows.length?`<div class="skill-drawer${isT10?' t10':''}">${rows.join('')}</div>`:'';
-  }
 
-  function renderTree(node){
-    const hasKids=node.children.length>0;
-    const isOpen=q?true:expandedNodes.has(node.hero.id);
-    const isT9Parent=node.hero.tier===9&&node.children.some(c=>c.hero.tier===10||c.hero.promotionType==='PromotionRune');
-    return `<div class="tree-item">
-      ${renderNodeRow(node.hero,hasKids,isOpen)}
-      ${renderSkillDrawer(node.hero)}
-      ${hasKids&&isOpen?`<div class="tree-children${isT9Parent?' t10-branch':''}">${node.children.map(renderTree).join('')}</div>`:''}
-    </div>`;
-  }
+    function filterNode(node){
+      const kids=node.children.map(filterNode).filter(Boolean);
+      if(heroMatches(node.hero)||kids.length){
+        return {hero:node.hero,children:kids};
+      }
+      return null;
+    }
 
-  let unlinkedHtml='';
-  if(visibleUnlinked.length){
-    const uOpen=q?true:expandedNodes.has('__unlinked_t10__');
-    unlinkedHtml=`<div class="tree-item" style="margin-top:14px">
-      <div class="tree-node group-node" onclick="toggleTreeNode('__unlinked_t10__')">
-        <button class="chev" type="button" onclick="event.stopPropagation();toggleTreeNode('__unlinked_t10__')">${uOpen?'▼':'▶'}</button>
-        <span class="tier-badge t10">T10</span>
-        <span class="tree-name">Tier 10 (Unlinked)</span>
-        <span class="tag gold">${visibleUnlinked.length} classes</span>
-        <small class="muted" style="margin-left:auto">LunaV2.1 T10 Evolutions</small>
-      </div>
-      ${uOpen?`<div class="tree-children">${visibleUnlinked.map(h=>`<div class="tree-item">${renderNodeRow(h,false,false)}</div>`).join('')}</div>`:''}
-    </div>`;
-  }
+    const visibleRoots=q?treeRoots.map(filterNode).filter(Boolean):treeRoots;
+    const visibleUnlinked=q?unlinked.filter(heroMatches):unlinked;
 
-  const treeContent=(visibleRoots.length||visibleUnlinked.length)
-    ?`<div class="tree-root">${visibleRoots.map(renderTree).join('')}${unlinkedHtml}</div>`
-    :`<div class="empty">No matching classes or skills in ${esc(selectedBranch)}.</div>`;
+    function renderNodeRow(h,hasKids,isOpen){
+      const img=imageFor(h,'hero');
+      const t=h.tier||'?';
+      const isT10=t===10||h.promotionType==='PromotionRune';
+      const chevHtml=hasKids
+        ?`<button class="chev" type="button" title="${isOpen?'Collapse':'Expand'}" onclick="event.stopPropagation();toggleTreeNode('${esc(h.id)}')">${isOpen?'▼':'▶'}</button>`
+        :`<span class="chev-spacer">•</span>`;
+      const runeBadge=isT10?`<span class="rune-tag" title="Requires Promotion Rune at Ascended Lv.45">✦ Promotion Rune • Ascended Lv.45</span>`:'';
+      const actPill=h.activeSkill?`<span class="skill-pill active-sk" title="Active Skill">${esc(h.activeSkill.name||h.activeSkill.id)}</span>`:'';
+      const pasPills=(h.passiveSkills||[]).filter(Boolean).map(p=>`<span class="skill-pill passive-sk" title="Passive Skill">${esc(p.name||p.id)}</span>`).join('');
+      return `<div class="tree-node${isT10?' t10':''}" onclick="go('#hero/${encodeURIComponent(h.id)}')">
+        ${chevHtml}
+        <span class="tier-badge${isT10?' t10':''}">T${esc(t)}</span>
+        ${imgTag(img,h.name,'tree-sprite')}
+        <span class="tree-name">${esc(h.name)}</span>
+        ${runeBadge}
+        <div class="skill-pills">${actPill}${pasPills}</div>
+      </div>`;
+    }
+
+    function renderSkillDrawer(h){
+      if(!showAllSkills)return '';
+      const isT10=h.tier===10||h.promotionType==='PromotionRune';
+      const rows=[];
+      if(h.activeSkill){
+        rows.push(`<div class="sd-row"><span class="sd-lbl act">Active</span><b>${esc(h.activeSkill.name||h.activeSkill.id)}:</b> ${esc(h.activeSkill.description||'No description.')}</div>`);
+      }
+      (h.passiveSkills||[]).filter(Boolean).forEach(p=>{
+        rows.push(`<div class="sd-row"><span class="sd-lbl pas">Passive</span><b>${esc(p.name||p.id)}:</b> ${esc(p.description||'No description.')}</div>`);
+      });
+      if(isT10&&h.promotionRequirement){
+        rows.push(`<div class="sd-row"><span class="sd-lbl rune">Promotion Rune</span>${esc(h.promotionRequirement)}</div>`);
+      }
+      return rows.length?`<div class="skill-drawer${isT10?' t10':''}">${rows.join('')}</div>`:'';
+    }
+
+    function renderTree(node){
+      const hasKids=node.children.length>0;
+      const isOpen=q?true:expandedNodes.has(node.hero.id);
+      const isT9Parent=node.hero.tier===9&&node.children.some(c=>c.hero.tier===10||c.hero.promotionType==='PromotionRune');
+      return `<div class="tree-item">
+        ${renderNodeRow(node.hero,hasKids,isOpen)}
+        ${renderSkillDrawer(node.hero)}
+        ${hasKids&&isOpen?`<div class="tree-children${isT9Parent?' t10-branch':''}">${node.children.map(renderTree).join('')}</div>`:''}
+      </div>`;
+    }
+
+    let unlinkedHtml='';
+    if(visibleUnlinked.length){
+      const uOpen=q?true:expandedNodes.has('__unlinked_t10__');
+      unlinkedHtml=`<div class="tree-item" style="margin-top:14px">
+        <div class="tree-node group-node" onclick="toggleTreeNode('__unlinked_t10__')">
+          <button class="chev" type="button" onclick="event.stopPropagation();toggleTreeNode('__unlinked_t10__')">${uOpen?'▼':'▶'}</button>
+          <span class="tier-badge t10">T10</span>
+          <span class="tree-name">Tier 10 (Unlinked)</span>
+          <span class="tag gold">${visibleUnlinked.length} classes</span>
+          <small class="muted" style="margin-left:auto">LunaV2.1 T10 Evolutions</small>
+        </div>
+        ${uOpen?`<div class="tree-children">${visibleUnlinked.map(h=>`<div class="tree-item">${renderNodeRow(h,false,false)}</div>`).join('')}</div>`:''}
+      </div>`;
+    }
+
+    toolbarHtml=`<input id="heroTreeSearch" type="search" placeholder="Search ${esc(selectedBranch)} classes or skills…" value="${esc(heroSearch)}">
+      <button class="tbtn" type="button" onclick="expandAllBranch()">Expand All</button>
+      <button class="tbtn" type="button" onclick="collapseAllBranch()">Collapse All</button>
+      <button class="tbtn${showAllSkills?' active':''}" type="button" onclick="toggleShowAllSkills()">${showAllSkills?'Hide Skills':'Show All Skills'}</button>`;
+    mainContent=(visibleRoots.length||visibleUnlinked.length)
+      ?`<div class="tree-root">${visibleRoots.map(renderTree).join('')}${unlinkedHtml}</div>`
+      :`<div class="empty">No matching classes or skills in ${esc(selectedBranch)}.</div>`;
+  }
 
   $('main').innerHTML=`
     <div class="head">
-      <div><h2>Classes</h2><p>Browse promotion trees by branch. Click the chevron to expand/collapse, or click any class row for full stats, skills, and ascensions.</p></div>
-      <span class="tag">${(db.heroes||[]).length} CLASSES</span>
+      <div><h2>Classes</h2><p>${isHiddenTab?'Click any Hidden Hero to inspect unlock rules, boss encounter, traits, stats, and rank scaling.':'Browse promotion trees by branch. Click the chevron to expand/collapse, or click any class row for full stats, skills, and ascensions.'}</p></div>
+      <span class="tag">${(db.heroes||[]).length} CLASSES • ${hiddenList.length} HIDDEN</span>
     </div>
     <div class="branch-row">${branchCards}</div>
-    <div class="tree-toolbar">
-      <input id="heroTreeSearch" type="search" placeholder="Search ${esc(selectedBranch)} classes or skills…" value="${esc(heroSearch)}">
-      <button class="tbtn" type="button" onclick="expandAllBranch()">Expand All</button>
-      <button class="tbtn" type="button" onclick="collapseAllBranch()">Collapse All</button>
-      <button class="tbtn${showAllSkills?' active':''}" type="button" onclick="toggleShowAllSkills()">${showAllSkills?'Hide Skills':'Show All Skills'}</button>
-    </div>
-    ${treeContent}
+    <div class="tree-toolbar">${toolbarHtml}</div>
+    ${mainContent}
     ${footer}`;
 
   const inp=$('heroTreeSearch');
@@ -1063,7 +1085,7 @@ function renderHeroDetail(id){
 }
 
 function renderHiddenDetail(id){
-  setActiveNav('hidden');
+  setActiveNav('heroes');
   const h=byId.hidden.get(id);
   if(!h){$('main').innerHTML=`${topBarHtml('hidden','Hidden Heroes')}<div class="empty">Hidden Hero <code>${esc(id)}</code> not found.</div>${footer}`;return;}
   const img=imageFor(h,'hidden');
@@ -1159,8 +1181,7 @@ function renderGlobalSearch(qStr){
     {label:'Pets',list:db.pets||[],route:'pet',key:'pets'},
     {label:'Doctrines',list:db.doctrine?.trees||[],page:'doctrines',key:'doctrine'},
     {label:'Achievements',list:db.achievements?.records||[],page:'achievements',key:'achievements'},
-    {label:'Status Effects',list:db.statusEffects||[],page:'statuses',key:'statusEffects'},
-    {label:'Upgrades',list:db.upgrades||[],page:'upgrades',key:'upgrades'}
+    {label:'Status Effects',list:db.statusEffects||[],page:'statuses',key:'statusEffects'}
   ];
   let total=0;
   const sections=groups.map(g=>{
@@ -1199,7 +1220,8 @@ function renderFromHash(){
   }
   const page=raw||'home';
   if(page==='home'){renderHome();}
-  else if(['areas','enemies','heroes','hidden','items','recipes','pets','doctrines','achievements','statuses','upgrades'].includes(page)){renderList(page);}
+  else if(page==='hidden'||page==='hidden-heroes'){selectedBranch='__hidden__';renderHeroesTree();}
+  else if(['areas','enemies','heroes','items','recipes','pets','doctrines','achievements','statuses'].includes(page)){renderList(page);}
   else{renderHome();}
   window.scrollTo(0,0);
 }
@@ -1221,6 +1243,7 @@ async function load(){
 window.addEventListener('hashchange',renderFromHash);
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{
   query='';activeFilter='All';
+  if(b.dataset.page==='heroes'&&selectedBranch==='__hidden__')selectedBranch='Footman';
   const gs=$('globalSearch');if(gs)gs.value='';
   go('#'+b.dataset.page);
 }));
