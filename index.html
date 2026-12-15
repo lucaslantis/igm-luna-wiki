@@ -217,6 +217,10 @@ function fmtQty(minQ,maxQ){
   return `${minQ}–${maxQ}`;
 }
 
+function fmtPetText(s){
+  return String(s||'').replace(/%\d*\$?[sd]%%/g,'X%').replace(/%\d*\$?[sd]/g,'X').replace(/%%/g,'%');
+}
+
 function imageFor(x,key){
   if(x&&x.sprite)return x.sprite;
   const n=norm(x?.name),id=norm(x?.id);
@@ -610,7 +614,8 @@ function renderList(pageKey){
   const filtered=raw.filter(x=>{
     if(cfg.filterFn && activeFilter!=='All' && cfg.filterFn(x)!==activeFilter)return false;
     if(!q)return true;
-    const hay=[x.name,x.id,x.note,x.description,x.unlockCondition,x.category,x.slot,x.branch,x.type,x.area,x.achievementTitle,x.familyName,x.eggName,x.rarity].filter(Boolean).join(' ').toLowerCase();
+    const petAb=(x.guaranteedFirstAbilities||[]).flatMap(a=>[a.name,a.id,a.description,a.scaling]);
+    const hay=[x.name,x.id,x.note,x.description,x.unlockCondition,x.category,x.slot,x.branch,x.type,x.area,x.achievementTitle,x.familyName,x.eggName,x.rarity,...petAb].filter(Boolean).join(' ').toLowerCase();
     return hay.includes(q);
   });
 
@@ -648,6 +653,18 @@ function renderList(pageKey){
         <td style="color:#ecdbe0;line-height:1.5;min-width:260px">${esc(x.description||'')}</td>
       </tr>`;
     }).join('')}</tbody></table></div>`:'<div class="empty">No matching status effects found.</div>';
+  }else if(pageKey==='pets'){
+    content=filtered.length?`<div class="tablewrap"><table><thead><tr><th>Sprite</th><th>Name</th><th>Meta</th><th>Guaranteed First Ability Pool</th></tr></thead><tbody>${filtered.map(x=>{
+      const img=imageFor(x,'pets');
+      const href=`#pet/${encodeURIComponent(x.id)}`;
+      const meta=`<span class="tag${x.rarity==='Epic'?' gold':x.rarity==='Rare'?'':' soft'}">${esc(x.rarity||'Common')} (${esc(x.hatchChance??75)}%)</span> <span class="tag soft">${esc(x.familyName||x.family||'')}</span> <small class="muted">${esc(x.abilitySlots??2)} slots</small>`;
+      const abs=x.guaranteedFirstAbilities||[];
+      const poolHtml=abs.length?`<div style="display:flex;flex-direction:column;gap:5px"><div class="tags-row" style="margin:0">${abs.map(a=>{
+        const tip=fmtPetText(a.description||a.scaling||'');
+        return `<span class="skill-pill passive-sk" title="${esc(tip)}">${esc(a.name||a.id)}</span>`;
+      }).join('')}</div><small class="muted" style="line-height:1.35">${abs.map(a=>`<b>${esc(a.name||a.id)}:</b> ${esc(fmtPetText(a.description||a.scaling||''))}`).join(' • ')}</small></div>`:'<span class="muted">—</span>';
+      return `<tr class="rowlink" onclick="go('${href}')"><td>${imgTag(img,x.name||x.id)}</td><td><a class="name-link" href="${href}" onclick="event.stopPropagation()">${esc(x.name||x.id)}</a><div><code class="muted" style="font-size:11px">${esc(x.id)}</code></div></td><td>${meta}</td><td>${poolHtml}</td></tr>`;
+    }).join('')}</tbody></table></div>`:'<div class="empty">No matching pets found.</div>';
   }else if(!filtered.length){
     content='<div class="empty">No matching entries found.</div>';
   }else{
@@ -1098,7 +1115,7 @@ function renderPetDetail(id){
       ${p.guaranteedFirstAbilities.map(a=>`<div class="skillcard">
         <span class="tag">${esc(a.id)}</span>
         <b style="margin-top:6px">${esc(a.name)}</b>
-        ${a.description?`<p>${esc(a.description)}</p>`:''}
+        ${a.description?`<p>${esc(fmtPetText(a.description))}</p>`:''}
         ${a.scaling?`<div class="clue" style="margin-top:6px">${esc(a.scaling)}</div>`:''}
       </div>`).join('')}
     </div>`:'';

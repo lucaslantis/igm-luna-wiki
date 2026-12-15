@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Pets Guaranteed First Ability Pool Column & Placeholder Cleanup
+
+### What Changed
+- **Pets List Table (`index.html`):** Replaced the flavor `Summary` column with **Guaranteed First Ability Pool**, displaying each pet's Slot 1 guaranteed ability pills and compact effect line directly in the row while keeping the full flavor description on `#pet/<id>` detail pages.
+- **Pets Search & Text Cleanup:** Extended the Pets filter to match guaranteed ability names/effects (e.g., `Bright`, `Curious`, `Magic`) and formatted raw Android placeholders (`%s%%` -> `X%`, `%s` -> `X`) across both the Pets list and `#pet/<id>` detail pages.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.3` to `igm-luna-wiki-offline-v2.1.4` while keeping all `1,353` precache entries intact.
+
+### Purpose
+Let players compare and search pets by their guaranteed Slot 1 abilities directly from the Pets directory with clean, human-readable ability descriptions.
+
+---
+
 ## `v2-1` — Authoritative In-Game Toxicology Status Effects
 
 ### What Changed
