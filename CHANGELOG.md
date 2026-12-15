@@ -1,0 +1,95 @@
+# Changelog — Idle Guild Master LunaV2.1 Wiki
+
+> **Live Side-by-Side Comparison**
+> - **Original Baseline (`main`):** https://igm-luna-wiki.vercel.app
+> - **Updated Preview (`v2-1`):** https://igm-luna-wiki-git-v2-1-quan-7bb1.vercel.app
+> - **Work-in-Progress Draft PR:** https://github.com/lucaslantis/igm-luna-wiki/pull/1
+
+All notable updates to the LunaV2.1 offline-first wiki are documented below in reverse chronological order.
+
+---
+
+## `v2-1` — Step 6: Pets, Doctrines, Achievements, Status Effects, Upgrades & Service Worker Cache Bump
+
+### What Changed
+- **Pets (`5 -> 24`):** Expanded from 5 stub identifiers to all 24 LunaV2.1 pets across 8 families (`Avian`, `Construct`, `Esoteric`, `Insect`, `Reptile`, `Serpent`, `Wild`, `Wooden`) with hatch rates (`75%` / `20%` / `5%`), ability slot counts (`2–4`), guaranteed first-ability pools with scaling formulas, resolved sprites (`0` missing), and bidirectional egg cross-links (`eggItemId` on pets + `hatchesPets` on all 8 egg items). Added clickable `#pet/<id>` detail pages and clickable pet chips on Egg item pages.
+- **Doctrines (`8` trees, `40` abilities, `149` records enriched):** Added all 8 ascension Doctrine trees (`Affliction`, `Control`, `Fortitude`, `Grace`, `Illusion`, `Knowledge`, `Ruin`, `War`) with tier, point cost, max level, per-level scaling, unlock notes, and icons; enriched all 149 baseline DEX doctrine records.
+- **Achievements (`50 -> 68`):** Enriched all 50 vanilla achievements with human-readable titles, unlock conditions, and gem rewards, and added 18 LunaV2.1 expansion achievements (bosses, areas, and hidden heroes).
+- **Status Effects (`43`) & Upgrades (`10`):** Added top-level `statusEffects` (all combat buffs/debuffs, covering `29/29` status icons) and `upgrades` (all 10 permanent Headquarters upgrades with gem prices and purchase caps, covering `9/9` upgrade icons).
+- **Sidebar & Search UI:** Added searchable views, filter pills, home cards, global search coverage, and live sidebar counters for **Doctrines**, **Achievements**, **Status Effects**, and **Upgrades**.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v3` to `igm-luna-wiki-offline-v2.1` while keeping all `1,346` precache asset entries intact.
+
+### Purpose
+Complete full LunaV2.1 gameplay coverage beyond core combat/gear so players can look up pet hatching, ascension doctrines, achievement rewards, status mechanics, and HQ upgrades offline, while ensuring browsers automatically drop stale v3 service worker caches.
+
+---
+
+## `v2-1` — Footer Credit Update
+
+### What Changed
+- Updated the bottom wiki footer attribution in `index.html` to `Made by Miku/Lantis`.
+
+### Purpose
+Credit both Miku's original crimson PWA layout and Lantis's LunaV2.1 data/UI overhaul consistently across every wiki view.
+
+---
+
+## `v2-1` — Collapsible Branch-Tree Classes UI
+
+### What Changed
+- Replaced the flat Classes table with an interactive collapsible branch-tree view (`Footman`, `Apprentice`, `Archer`, `Rogue`, `Outlander`) displaying tier progression (`T1–T10`), inline Active/Passive skill pills, and a collapsible Tier 10 group.
+
+### Purpose
+Make class promotion paths and tier forks immediately readable at a glance instead of scrolling through 182 flat rows.
+
+---
+
+## `v2-1` — Step 5: Clickable Cross-Linked Detail UI
+
+### What Changed
+- Upgraded `index.html` with dynamic live sidebar counters, `entry.sprite`-first sprite resolution, category filter pills, cross-category global search, and hash-routed detail pages (`#item/`, `#recipe/`, `#enemy/`, `#dungeon/`, `#hero/`, `#hidden/`) with Back/Forward navigation.
+
+### Purpose
+Turn the wiki into a true interconnected reference where players can jump directly between items, crafting recipes, enemy drop tables, dungeons, raids, and hero kits.
+
+---
+
+## `v2-1` — Step 4: Monsters, Dungeons & Raids + Drop Linker
+
+### What Changed
+- Expanded `enemies` (`49 -> 175`, including `28` bosses) and `dungeons` (`23 -> 28`: `13` Dungeons + `15` Raids) with full stats, skills, enemy pools, room drops, and unlock requirements.
+- Wired `droppedBy` back-references onto `229 / 751` items (`0` broken refs, `0` unresolved sprites; fixed `TutorialWolf` sprite mapping).
+
+### Purpose
+Provide accurate LunaV2.1 bestiary stats and exact drop-rate routing so players can trace every farmable item back to its monster and dungeon/raid.
+
+---
+
+## `v2-1` — Step 3: Items & Recipes + Cross-Linking
+
+### What Changed
+- Expanded `items` (`198 -> 751`) and `recipes` (`388 -> 392`), replacing all `388` null-ingredient stubs with verified crafting ingredients, gold costs, and workshop requirements.
+- Wired bidirectional `craftedFrom` and `usedIn` links across all items (`0` broken `itemId` refs, `0` unresolved sprites; fixed all 8 previously unmatched sprites).
+
+### Purpose
+Eliminate stub recipes and enable full crafting tree navigation from raw materials to endgame gear.
+
+---
+
+## `v2-1` — Step 2: Classes & Hidden Heroes Data
+
+### What Changed
+- Expanded `heroes` (`13 -> 182` standard classes with `260` nested `Plus1..Plus5` ascension tiers) and added `hiddenHeroes` (`12`) with exact unlock conditions, boss encounters, base stats, skills, and resolved sprites (`0` missing stats, `0` unresolved sprites).
+
+### Purpose
+Replace the partial save-scraped hero list with complete, verified LunaV2.1 class progression and hidden hero unlock mechanics.
+
+---
+
+## `main` (`7a38064`) — Baseline Static Wiki
+
+### What Changed
+- Preserved Miku's original crimson-themed offline-first PWA (`index.html`, `catalog.json`, `compendium.json`, `sw.js`, `manifest.webmanifest`, and `1,346` extracted sprites) as the frozen `main` baseline.
+
+### Purpose
+Maintain a stable, public reference deployment (`main`) for side-by-side comparison while LunaV2.1 upgrades are developed and verified on `v2-1`.
