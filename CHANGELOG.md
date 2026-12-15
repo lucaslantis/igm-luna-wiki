@@ -9,6 +9,19 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `main` — Show "Drops In", "Dropped By", & Single-Dungeon Ingredient Sources on Item Pages
+
+### What Changed
+- **"Drops In" Section (`#item/<id>`):** Added a deduplicated **Drops In** section displaying clickable `#dungeon/<id>` cards (with sprite, name, Dungeon/Raid tag, and drop/monster summary) for all `230` visible items that drop directly in an area or from monsters spawning there.
+- **"Dropped By" Monster Table (`#item/<id>`):** Kept and refined the **Dropped By** table (`221` items with monster drops) with clickable `#enemy/<id>` entries, drop rates, quantities, and inline clickable `#dungeon/<id>` location pills.
+- **"Farm Ingredients In" & Inline Recipe Sources (`#item/<id>`):** Added an in-memory ingredient resolver (including 1-level sub-ingredient lookup with cycle guards) that surfaces **Farm Ingredients In** single-dungeon cards for `337` crafted items, plus compact inline `Dropped by <Monster> in <Dungeon>` / `Direct drop in <Dungeon>` links directly on each ingredient row inside **Crafted From** (with `compendium.json` untouched).
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.12` to `igm-luna-wiki-offline-v2.1.13` while keeping all `1,353` precache entries (`1,346` assets) intact.
+
+### Purpose
+Let players immediately see where any item—or its single-dungeon crafting ingredients—can be farmed without clicking through multiple nested item, monster, and dungeon pages.
+
+---
+
 ## `main` — Add Password-Gated Spoiler Lock for Hidden Hero Unlock Conditions
 
 ### What Changed

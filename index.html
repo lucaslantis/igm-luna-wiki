@@ -163,6 +163,11 @@ tr.rowlink:hover{background:#2b1520}
 .spoiler-btn.soft:hover{background:#3a1625;border-color:var(--red);color:#fff}
 .spoiler-err{color:#ff8ea3;font-size:12px;font-weight:600}
 .spoiler-text{color:#f4e3d2;font-size:13px;line-height:1.55;margin:0}
+.ing-list{display:flex;flex-direction:column;gap:8px}
+.ing-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 8px;background:#160d14;border:1px solid #3c1e2a;border-radius:10px}
+.ing-src{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ing-src a{color:#ffd0da;font-weight:600}
+.ing-src a:hover{color:#fff;text-decoration:underline}
 footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:22px 14px;margin-top:38px;font-size:12px;line-height:1.7}
 footer a.footer-link{color:#ff9daf;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 footer a.footer-link:hover{color:#fff}
@@ -828,11 +833,154 @@ function itemChip(itemId,name,sub){
   return `<a class="chip" href="#item/${encodeURIComponent(itemId)}">${imgTag(img,name||itemId,'thumb-sm')}<div><b>${esc(name||it?.name||itemId)}</b>${sub?`<br><small>${esc(sub)}</small>`:''}</div></a>`;
 }
 
+function getDirectDropInfo(itemId){
+  const it=byId.item.get(itemId);
+  const dungeonMap=new Map();
+  const droppedByMonsters=[];
+  const directAreaDrops=[];
+  const ensureDg=(dgId,fallbackName,fallbackType)=>{
+    if(!dgId)return null;
+    if(!dungeonMap.has(dgId)){
+      const dg=byId.dungeon.get(dgId)||{id:dgId,name:fallbackName||dgId,type:fallbackType||'Dungeon'};
+      dungeonMap.set(dgId,{dungeon:dg,direct:false,monsters:new Map()});
+    }
+    return dungeonMap.get(dgId);
+  };
+  for(const d of (it?.droppedBy||[])){
+    if(d.sourceType==='enemy'){
+      const en=byId.enemy.get(d.enemyId);
+      const locs=(d.locations&&d.locations.length)?d.locations:(en?.locations||[]);
+      droppedByMonsters.push({
+        enemyId:d.enemyId,
+        enemyName:d.enemyName||en?.name||d.enemyId,
+        isBoss:Boolean(d.isBoss||en?.isBoss),
+        chance:d.chance,
+        minQty:d.minQty,
+        maxQty:d.maxQty,
+        locations:locs
+      });
+      for(const l of locs){
+        const rec=ensureDg(l.dungeonId,l.name,l.type);
+        if(rec)rec.monsters.set(d.enemyId,{id:d.enemyId,name:d.enemyName||en?.name||d.enemyId,isBoss:Boolean(d.isBoss||en?.isBoss)});
+      }
+    }else if(d.dungeonId){
+      directAreaDrops.push(d);
+      const rec=ensureDg(d.dungeonId,d.dungeonName,d.sourceType==='raid'?'Raid':'Dungeon');
+      if(rec)rec.direct=true;
+    }
+  }
+  for(const dg of (db?.dungeons||[])){
+    if((dg.directDrops||[]).some(dd=>dd.itemId===itemId)){
+      const rec=ensureDg(dg.id,dg.name,dg.type);
+      if(rec)rec.direct=true;
+    }
+  }
+  const directDungeons=Array.from(dungeonMap.values()).sort((a,b)=>(a.dungeon.order??999)-(b.dungeon.order??999)||String(a.dungeon.name||'').localeCompare(String(b.dungeon.name||'')));
+  return {directDungeons,droppedByMonsters,directAreaDrops};
+}
+
+function resolveItemSources(itemId){
+  const it=byId.item.get(itemId);
+  const own=getDirectDropInfo(itemId);
+  const singleMap=new Map();
+  const ingInfoMap=new Map();
+  const addSingle=(dgEntry,ingItemId,ingName,monsters)=>{
+    const dgId=dgEntry.dungeon.id;
+    if(!singleMap.has(dgId))singleMap.set(dgId,{dungeon:dgEntry.dungeon,items:new Map()});
+    const bucket=singleMap.get(dgId);
+    if(!bucket.items.has(ingItemId))bucket.items.set(ingItemId,{itemId:ingItemId,name:ingName,monsters:new Map(),direct:Boolean(dgEntry.direct)});
+    const itemRec=bucket.items.get(ingItemId);
+    if(dgEntry.direct)itemRec.direct=true;
+    for(const m of monsters)itemRec.monsters.set(m.id,m);
+  };
+  for(const r of (it?.craftedFrom||[])){
+    for(const ing of (r.ingredients||[])){
+      if(!ing.itemId||ing.itemId===itemId)continue;
+      const info=getDirectDropInfo(ing.itemId);
+      ingInfoMap.set(ing.itemId,info);
+      const ingItem=byId.item.get(ing.itemId);
+      const ingName=ing.name||ingItem?.name||ing.itemId;
+      if(info.directDungeons.length===1){
+        const only=info.directDungeons[0];
+        addSingle(only,ing.itemId,ingName,Array.from(only.monsters.values()));
+      }else if(info.directDungeons.length===0 && ingItem?.craftedFrom?.length){
+        const subDgMap=new Map();
+        for(const sr of ingItem.craftedFrom){
+          for(const sub of (sr.ingredients||[])){
+            if(!sub.itemId||sub.itemId===itemId||sub.itemId===ing.itemId)continue;
+            const sInfo=getDirectDropInfo(sub.itemId);
+            for(const sdg of sInfo.directDungeons){
+              if(!subDgMap.has(sdg.dungeon.id))subDgMap.set(sdg.dungeon.id,{dungeon:sdg.dungeon,direct:sdg.direct,monsters:new Map()});
+              const target=subDgMap.get(sdg.dungeon.id);
+              if(sdg.direct)target.direct=true;
+              for(const m of sdg.monsters.values())target.monsters.set(m.id,m);
+            }
+          }
+        }
+        if(subDgMap.size===1){
+          const only=Array.from(subDgMap.values())[0];
+          addSingle(only,ing.itemId,ingName,Array.from(only.monsters.values()));
+        }
+      }
+    }
+  }
+  const ingredientSingleDungeons=Array.from(singleMap.values()).sort((a,b)=>(a.dungeon.order??999)-(b.dungeon.order??999)||String(a.dungeon.name||'').localeCompare(String(b.dungeon.name||'')));
+  return {...own,ingredientSingleDungeons,ingInfoMap};
+}
+
 function renderItemDetail(id){
   setActiveNav('items');
   const it=byId.item.get(id);
   if(!it){$('main').innerHTML=`${topBarHtml('items','Items')}<div class="empty">Item <code>${esc(id)}</code> not found.</div>${footer}`;return;}
   const img=imageFor(it,'item');
+  const src=resolveItemSources(id);
+
+  const dropsInHtml=src.directDungeons.length?`
+    <div class="section"><h3>🗺 Drops In (${src.directDungeons.length} ${src.directDungeons.length===1?'Area':'Areas'})</h3>
+      <div class="chiplist">${src.directDungeons.map(d=>{
+        const dg=d.dungeon;
+        const dImg=imageFor(dg,'dungeon');
+        const mList=Array.from(d.monsters.values());
+        const parts=[];
+        if(d.direct)parts.push('Direct drop');
+        if(mList.length)parts.push(mList.length<=2?mList.map(m=>m.name).join(', '):`${mList.length} monsters`);
+        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span>${parts.length?`<br><small>${esc(parts.join(' • '))}</small>`:''}</div></a>`;
+      }).join('')}</div>
+    </div>`:'';
+
+  const farmIngHtml=src.ingredientSingleDungeons.length?`
+    <div class="section"><h3>🧭 Farm Ingredients In <span class="tag soft">Single-Dungeon Sources</span></h3>
+      <div class="chiplist">${src.ingredientSingleDungeons.map(entry=>{
+        const dg=entry.dungeon;
+        const dImg=imageFor(dg,'dungeon');
+        const itemLabels=Array.from(entry.items.values()).map(ir=>{
+          const mobs=Array.from(ir.monsters.values()).slice(0,2).map(m=>m.name);
+          const extra=ir.monsters.size>2?` +${ir.monsters.size-2}`:'';
+          const via=mobs.length?` (${mobs.join(', ')}${extra})`:(ir.direct?' (Direct drop)':'');
+          return `${ir.name}${via}`;
+        });
+        return `<a class="chip" href="#dungeon/${encodeURIComponent(dg.id)}">${imgTag(dImg,dg.name,'thumb-sm')}<div><b>${esc(dg.name)}</b> <span class="tag${dg.type==='Raid'?' boss':' soft'}">${esc(dg.type||'Dungeon')}</span><br><small>${esc(itemLabels.join(' • '))}</small></div></a>`;
+      }).join('')}</div>
+    </div>`:'';
+
+  const renderIngSourceInline=ingId=>{
+    const info=src.ingInfoMap.get(ingId);
+    if(!info)return '';
+    const bits=[];
+    if(info.droppedByMonsters.length){
+      const shown=info.droppedByMonsters.slice(0,2).map(m=>{
+        const mLink=`<a href="#enemy/${encodeURIComponent(m.enemyId)}">${esc(m.enemyName)}</a>`;
+        const locs=(m.locations||[]).slice(0,2).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}" style="margin:0">${esc(l.name)}</a>`).join(' ');
+        return locs?`${mLink} <span>in</span> ${locs}`:mLink;
+      });
+      const more=info.droppedByMonsters.length>2?` <span class="tag soft">+${info.droppedByMonsters.length-2} more</span>`:'';
+      bits.push(`<span>Dropped by</span> ${shown.join('<span>,</span> ')}${more}`);
+    }else if(info.directAreaDrops.length){
+      const locs=info.directAreaDrops.slice(0,2).map(d=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="margin:0">${esc(d.dungeonName||byId.dungeon.get(d.dungeonId)?.name||d.dungeonId)}</a>`).join(' ');
+      bits.push(`<span>Direct drop in</span> ${locs}`);
+    }
+    return bits.length?`<div class="ing-src">${bits.join(' ')}</div>`:'';
+  };
 
   const craftedHtml=(it.craftedFrom&&it.craftedFrom.length)?`
     <div class="section"><h3>⚒ Crafted From</h3>
@@ -842,7 +990,7 @@ function renderItemDetail(id){
           <span class="tag soft">Cost: ${esc(r.craftingCost??0)} Gold</span>
           ${r.workshopReq?`<span class="tag soft">Workshop: ${esc(r.workshopReq)}</span>`:''}
         </div>
-        <div class="chiplist">${(r.ingredients||[]).map(ing=>itemChip(ing.itemId,ing.name,`Qty: ${ing.qty}×`)).join('')}</div>
+        <div class="ing-list">${(r.ingredients||[]).map(ing=>`<div class="ing-row">${itemChip(ing.itemId,ing.name,`Qty: ${ing.qty}×`)}${renderIngSourceInline(ing.itemId)}</div>`).join('')}</div>
       </div>`).join('')}
     </div>`:'';
 
@@ -851,25 +999,26 @@ function renderItemDetail(id){
       <div class="chiplist">${it.usedIn.map(u=>itemChip(u.outputItemId,u.outputName,`Needs ${u.qtyNeeded}×`)).join('')}</div>
     </div>`:'';
 
-  const droppedHtml=(it.droppedBy&&it.droppedBy.length)?`
-    <div class="section"><h3>♟ Dropped By (${it.droppedBy.length} Sources)</h3>
+  const totalDropRows=src.droppedByMonsters.length+src.directAreaDrops.length;
+  const droppedHtml=totalDropRows?`
+    <div class="section"><h3>♟ Dropped By (${totalDropRows} ${totalDropRows===1?'Source':'Sources'})</h3>
       <div class="tablewrap"><table><thead><tr><th>Source</th><th>Drop Rate</th><th>Qty</th><th>Locations</th></tr></thead><tbody>
-        ${it.droppedBy.map(d=>{
-          if(d.sourceType==='enemy'){
-            const en=byId.enemy.get(d.enemyId);
-            const eImg=imageFor(en||{id:d.enemyId,name:d.enemyName},'enemy');
-            const locs=(d.locations||[]).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${esc(l.name)} <span class="muted">(${esc(l.type)})</span></a>`).join('')||'<span class="muted">—</span>';
-            return `<tr>
-              <td><a class="chip" href="#enemy/${encodeURIComponent(d.enemyId)}" style="padding:5px 9px">${imgTag(eImg,d.enemyName,'thumb-sm')}<div><b>${esc(d.enemyName)}</b>${d.isBoss?' <span class="tag boss">BOSS</span>':''}</div></a></td>
-              <td><b>${esc(fmtPct(d.chance))}</b></td>
-              <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
-              <td>${locs}</td>
-            </tr>`;
-          }
+        ${src.droppedByMonsters.map(d=>{
+          const en=byId.enemy.get(d.enemyId);
+          const eImg=imageFor(en||{id:d.enemyId,name:d.enemyName},'enemy');
+          const locs=(d.locations||[]).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${esc(l.name)} <span class="muted">(${esc(l.type)})</span></a>`).join('')||'<span class="muted">—</span>';
+          return `<tr>
+            <td><a class="chip" href="#enemy/${encodeURIComponent(d.enemyId)}" style="padding:5px 9px">${imgTag(eImg,d.enemyName,'thumb-sm')}<div><b>${esc(d.enemyName)}</b>${d.isBoss?' <span class="tag boss">BOSS</span>':''}</div></a></td>
+            <td><b>${esc(fmtPct(d.chance))}</b></td>
+            <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
+            <td>${locs}</td>
+          </tr>`;
+        }).join('')}
+        ${src.directAreaDrops.map(d=>{
           const dg=byId.dungeon.get(d.dungeonId);
           const dImg=imageFor(dg||{id:d.dungeonId,name:d.dungeonName},'dungeon');
           return `<tr>
-            <td><a class="chip" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="padding:5px 9px">${imgTag(dImg,d.dungeonName,'thumb-sm')}<div><b>${esc(d.dungeonName)}</b> <span class="tag">${esc(d.sourceType.toUpperCase())}</span></div></a></td>
+            <td><a class="chip" href="#dungeon/${encodeURIComponent(d.dungeonId)}" style="padding:5px 9px">${imgTag(dImg,d.dungeonName||dg?.name||d.dungeonId,'thumb-sm')}<div><b>${esc(d.dungeonName||dg?.name||d.dungeonId)}</b> <span class="tag">${esc((d.sourceType||'Dungeon').toUpperCase())}</span></div></a></td>
             <td><b>${esc(fmtPct(d.chance))}</b></td>
             <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
             <td class="muted">${esc(d.note||'Direct drop')}</td>
@@ -906,8 +1055,8 @@ function renderItemDetail(id){
         ${statGridHtml(it.stats)}
       </div>
     </div>
-    ${craftedHtml}${droppedHtml}${usedInHtml}${hatchesHtml}
-    ${(!craftedHtml&&!droppedHtml&&!usedInHtml&&!hatchesHtml)?'<div class="panel muted">No crafting recipes or enemy drop sources recorded for this item.</div>':''}
+    ${dropsInHtml}${droppedHtml}${farmIngHtml}${craftedHtml}${usedInHtml}${hatchesHtml}
+    ${(!dropsInHtml&&!droppedHtml&&!farmIngHtml&&!craftedHtml&&!usedInHtml&&!hatchesHtml)?'<div class="panel muted">No crafting recipes or enemy drop sources recorded for this item.</div>':''}
     ${footer}`;
 }
 
