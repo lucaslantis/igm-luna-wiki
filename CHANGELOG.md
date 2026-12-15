@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `main` — Add Password-Gated Spoiler Lock for Hidden Hero Unlock Conditions
+
+### What Changed
+- **Password-Gated Spoiler Box (`index.html`):** Added a compact, dark-crimson spoiler-lock panel inside each Hidden Hero's **★ Unlock Clue & Encounter** section (`#hidden/<id>`). The official Clue, Unlock Area, and Hidden Boss Encounter cards remain visible by default while the true unlock condition stays hidden until unlocked via password (persisted in `sessionStorage` across all 12 Hidden Hero pages until the tab closes or **Lock** is clicked).
+- **Spoiler-Safe Listings & Search:** Kept true unlock conditions excluded from Hidden Hero grid cards and global search snippets, and left `compendium.json` completely untouched.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1.11` to `igm-luna-wiki-offline-v2.1.12` while preserving all `1,353` precache entries (`1,346` assets).
+
+### Purpose
+Keep Hidden Hero discovery spoiler-free by default while allowing players who want the exact unlock requirements to reveal them on demand with a session-wide spoiler lock.
+
+---
+
 ## `main` — Hide XP Books from Items UI & Search
 
 ### What Changed

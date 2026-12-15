@@ -150,6 +150,19 @@ tr.rowlink:hover{background:#2b1520}
 .boss-head:hover b{color:var(--pink);text-decoration:underline}
 .boss-head b{color:#fff2f4;font-size:14px}
 .boss-head small{color:var(--muted);font-size:11px}
+.spoiler-box{margin:12px 0;padding:11px 13px;background:#160d14;border:1px dashed #6a2538;border-radius:10px}
+.spoiler-box.unlocked{border-style:solid;border-color:#8a5a26;background:#1b1214}
+.spoiler-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.spoiler-title{font-size:12px;font-weight:700;color:#ffccd6;letter-spacing:.2px}
+.spoiler-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spoiler-form input{flex:1;min-width:170px;max-width:260px;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:#120b11;color:var(--text);font-size:12px;outline:none}
+.spoiler-form input:focus{border-color:var(--red)}
+.spoiler-btn{border:1px solid #70253b;background:#451626;color:#ffe7eb;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:700}
+.spoiler-btn:hover{background:#661d34;border-color:var(--red);color:#fff}
+.spoiler-btn.soft{background:#22131c;border-color:var(--line);color:#dfcbd1;padding:4px 10px;font-size:11px}
+.spoiler-btn.soft:hover{background:#3a1625;border-color:var(--red);color:#fff}
+.spoiler-err{color:#ff8ea3;font-size:12px;font-weight:600}
+.spoiler-text{color:#f4e3d2;font-size:13px;line-height:1.55;margin:0}
 footer{text-align:center;color:#a98e97;border-top:1px solid var(--line);padding:22px 14px;margin-top:38px;font-size:12px;line-height:1.7}
 footer a.footer-link{color:#ff9daf;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 footer a.footer-link:hover{color:#fff}
@@ -195,6 +208,11 @@ const ITEM_SUBFILTERS={
 const HIDDEN_ITEM_IDS=new Set(['XPBook1','XPBook2','XPBook3','XPBook10','XPBookC']);
 function visibleItems(){return (db?.items||[]).filter(x=>x.category!=='Upgrade'&&!HIDDEN_ITEM_IDS.has(x.id));}
 function itemTopCategory(x){return CONSUMABLE_CATS.has(x.category)?'Consumable':(x.category||'Misc');}
+const SPOILER_KEY='igm_hidden_spoiler_unlocked';
+const SPOILER_TOKEN='aWFtY2hlYXRlcg==';
+function isSpoilerUnlocked(){try{return sessionStorage.getItem(SPOILER_KEY)==='1';}catch{return false;}}
+function setSpoilerUnlocked(v){try{if(v)sessionStorage.setItem(SPOILER_KEY,'1');else sessionStorage.removeItem(SPOILER_KEY);}catch{}}
+function checkSpoilerPwd(val){try{return btoa(String(val||'').trim().toLowerCase())===SPOILER_TOKEN;}catch{return false;}}
 const byId={item:new Map(),recipe:new Map(),enemy:new Map(),dungeon:new Map(),hero:new Map(),hidden:new Map(),pet:new Map()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1130,6 +1148,21 @@ function renderHiddenDetail(id){
   const bossObj=byId.enemy.get(h.enemyId);
   const eq=h.equipmentRules||{};
 
+  const unlocked=isSpoilerUnlocked();
+  const spoilerHtml=h.unlockCondition?(unlocked?`
+      <div class="spoiler-box unlocked">
+        <div class="spoiler-head"><span class="spoiler-title">🔓 True Unlock Condition (Spoiler)</span><button type="button" class="spoiler-btn soft" id="spoilerLockBtn">Lock</button></div>
+        <p class="spoiler-text">${esc(h.unlockCondition)}</p>
+      </div>`:`
+      <div class="spoiler-box">
+        <div class="spoiler-head"><span class="spoiler-title">🔒 True Unlock Condition (Spoiler)</span></div>
+        <form class="spoiler-form" id="spoilerForm">
+          <input id="spoilerInput" type="password" autocomplete="off" placeholder="Enter password to reveal…">
+          <button type="submit" class="spoiler-btn">Unlock</button>
+          <span class="spoiler-err" id="spoilerErr" aria-live="polite"></span>
+        </form>
+      </div>`):'';
+
   $('main').innerHTML=`
     ${topBarHtml('hidden','Hidden Heroes')}
     <div class="dhead">
@@ -1149,6 +1182,7 @@ function renderHiddenDetail(id){
     </div>
     <div class="section"><h3>★ Unlock Clue &amp; Encounter</h3><div class="panel">
       ${h.clue?`<div class="clue"><b>Clue:</b> ${esc(h.clue)}</div>`:''}
+      ${spoilerHtml}
       <div class="chiplist">
         ${areaObj?`<a class="chip" href="#dungeon/${encodeURIComponent(areaObj.id)}">${imgTag(imageFor(areaObj,'dungeon'),areaObj.name,'thumb-sm')}<div><b>${esc(areaObj.name)}</b><br><small>Unlock Area</small></div></a>`:''}
         ${bossObj?`<a class="chip" href="#enemy/${encodeURIComponent(bossObj.id)}">${imgTag(imageFor(bossObj,'enemy'),bossObj.name,'thumb-sm')}<div><b>${esc(bossObj.name)}</b><br><small>Hidden Boss Encounter</small></div></a>`:''}
@@ -1157,6 +1191,29 @@ function renderHiddenDetail(id){
     ${skillsHtml(h.activeSkill,h.passiveSkills)}
     ${ascensionsHtml(h.statGrowth?.ascensions)}
     ${footer}`;
+
+  const sForm=$('spoilerForm');
+  if(sForm){
+    sForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const inp=$('spoilerInput');
+      if(checkSpoilerPwd(inp?.value)){
+        setSpoilerUnlocked(true);
+        renderHiddenDetail(id);
+      }else{
+        const err=$('spoilerErr');
+        if(err)err.textContent='Wrong password.';
+        if(inp){inp.focus();inp.select();}
+      }
+    });
+  }
+  const sLock=$('spoilerLockBtn');
+  if(sLock){
+    sLock.addEventListener('click',()=>{
+      setSpoilerUnlocked(false);
+      renderHiddenDetail(id);
+    });
+  }
 }
 
 function renderPetDetail(id){
