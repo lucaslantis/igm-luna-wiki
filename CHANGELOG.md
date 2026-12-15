@@ -31,5 +31,5 @@ Built on top of Miku's original crimson wiki base, **v1.0** expands the site int
 - **37 Toxicology Status Effects:** Authoritative in-game Toxicology order with icons, Buff/Debuff/Stackable/Persists tags, and full mechanical explanations.
 
 ### Navigation & Polish
-- **Streamlined Sidebar & Instant Landing:** Removed the extra Overview dashboard so the wiki opens straight into **Areas & Raids**, with **Changelog** (`Wiki Changelog` and `Game Changelog` tabs) pinned at the top of the left sidebar.
+- **Streamlined Sidebar & Instant Landing:** Removed the extra Overview dashboard so the wiki opens straight into **Changelog** (`Wiki Changelog` and `Game Changelog` tabs) pinned at the top of the left sidebar.
 - **Global Search & Clickable Cross-Links:** Search across every category from the top bar and jump seamlessly between items, recipes, monsters, areas, classes, and pets, plus updated footer credits and a direct **Mod Discord** link.

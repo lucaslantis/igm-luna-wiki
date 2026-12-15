@@ -181,14 +181,14 @@ footer a.footer-link:hover{color:#fff}
 }
 </style></head><body>
 <header><div class="top">
-  <a class="brand" href="#areas"><div class="mark">L</div><div><b>IGM Luna Wiki</b><small>LUNAV2.1 RELATIONAL DATABASE</small></div></a>
+  <a class="brand" href="#changelog"><div class="mark">L</div><div><b>IGM Luna Wiki</b><small>LUNAV2.1 RELATIONAL DATABASE</small></div></a>
   <div class="search"><input id="globalSearch" type="search" placeholder="Search items, monsters, dungeons, classes, hidden heroes, pets…"></div>
 </div></header>
 <div class="shell">
   <nav>
     <div class="navlabel">WIKI DATABASE</div>
-    <button class="navbtn" data-page="changelog"><span>✎ Changelog</span></button>
-    <button class="navbtn active" data-page="areas"><span>▦ Areas &amp; Raids</span><span class="navcnt" id="cnt-areas">–</span></button>
+    <button class="navbtn active" data-page="changelog"><span>✎ Changelog</span></button>
+    <button class="navbtn" data-page="areas"><span>▦ Areas &amp; Raids</span><span class="navcnt" id="cnt-areas">–</span></button>
     <button class="navbtn" data-page="enemies"><span>♟ Monsters</span><span class="navcnt" id="cnt-enemies">–</span></button>
     <button class="navbtn" data-page="heroes"><span>♜ Classes</span><span class="navcnt" id="cnt-heroes">–</span></button>
     <button class="navbtn" data-page="items"><span>✦ Items</span><span class="navcnt" id="cnt-items">–</span></button>
@@ -200,7 +200,7 @@ footer a.footer-link:hover{color:#fff}
   <main id="main"><div class="empty">Loading LunaV2.1 database…</div></main>
 </div>
 <script>
-let db=null,catalog=[],query='',activeFilter='All',activeSubFilter='All',lastListPage='areas';
+let db=null,catalog=[],query='',activeFilter='All',activeSubFilter='All',lastListPage='changelog';
 let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false,changelogTab='wiki';
 const BRANCH_ORDER=['Footman','Apprentice','Archer','Rogue','Outlander'];
 const ITEM_TAB_ORDER=['Weapon','Armor','Accessory','Consumable','Evo Vial','Material'];
@@ -611,7 +611,7 @@ function renderList(pageKey){
     statuses:{key:'statusEffects',detail:null,title:'Status Effects (Toxicology)',desc:'Authoritative in-game Toxicology reference — exact order, icons, Buff/Debuff tags, and full mechanical explanations.',filterFn:x=>x.type||'Buff'},
     upgrades:{key:'upgrades',detail:null,title:'Upgrades',desc:'Permanent Headquarters upgrades with gem prices and purchase limits.',filterFn:x=>x.category||'Headquarters'}
   }[pageKey];
-  if(!cfg){renderList('areas');return;}
+  if(!cfg){renderChangelogView();return;}
 
   const raw=cfg.list||(db[cfg.key]||[]);
   let pillsHtml='';
@@ -1364,7 +1364,7 @@ function renderPetDetail(id){
 function renderGlobalSearch(qStr){
   setActiveNav('');
   const q=qStr.trim().toLowerCase();
-  if(!q){renderList('areas');return;}
+  if(!q){renderChangelogView();return;}
   const groups=[
     {label:'Items',list:visibleItems(),route:'item',key:'items'},
     {label:'Recipes',list:db.recipes||[],route:'recipe',key:'recipes'},
@@ -1447,7 +1447,7 @@ function renderChangelogView(){
       <div class="card">
         <span class="tag">CREDITS &amp; NAVIGATION</span>
         <b style="margin-top:8px">Expanded by Lantis (Base by Miku)</b>
-        <small>Streamlined sidebar opening straight into Areas &amp; Raids, instant global search across every category, offline support, and direct links to the LunaV2.1 Mod Discord (mod by LordKango).</small>
+        <small>Streamlined sidebar opening straight into the Changelog, instant global search across every category, offline support, and direct links to the LunaV2.1 Mod Discord (mod by LordKango).</small>
       </div>
     </div>`;
 
@@ -1472,7 +1472,7 @@ function renderChangelogView(){
 
 function renderFromHash(){
   if(!db)return;
-  const raw=(location.hash||'#areas').slice(1);
+  const raw=(location.hash||'#changelog').slice(1);
   const slash=raw.indexOf('/');
   if(slash>0){
     const kind=raw.slice(0,slash);
@@ -1485,12 +1485,11 @@ function renderFromHash(){
     if(kind==='hidden'){renderHiddenDetail(id);window.scrollTo(0,0);return;}
     if(kind==='pet'){renderPetDetail(id);window.scrollTo(0,0);return;}
   }
-  const page=raw||'areas';
-  if(page==='home'||page==='overview'){renderList('areas');}
-  else if(page==='changelog'){renderChangelogView();}
+  const page=raw||'changelog';
+  if(page==='changelog'||page==='home'||page==='overview'){renderChangelogView();}
   else if(page==='hidden'||page==='hidden-heroes'){selectedBranch='__hidden__';renderHeroesTree();}
   else if(['areas','enemies','heroes','items','recipes','pets','doctrines','achievements','statuses'].includes(page)){renderList(page);}
-  else{renderList('areas');}
+  else{renderChangelogView();}
   window.scrollTo(0,0);
 }
 
