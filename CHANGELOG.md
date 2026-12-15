@@ -9,6 +9,18 @@ All notable updates to the LunaV2.1 offline-first wiki are documented below in r
 
 ---
 
+## `v2-1` — Inline Clickable Drop Chips on Dungeon & Raid Pages
+
+### What Changed
+- **Enemies Table (`#dungeon/<id>`):** Replaced plain item-count text in the `Drops` column with a wrapping flex list of clickable `#item/<itemId>` drop chips displaying each item's `20px` pixel sprite, name, drop chance `%`, and quantity when `> 1` (or muted `—` if empty).
+- **Bosses Cards (`#dungeon/<id>`):** Upgraded the Bosses section to structured cards that keep the boss header clickable to `#enemy/<enemyId>` while rendering inline clickable `#item/<itemId>` drop chips underneath without nested `<a>` tags or click conflicts.
+- **Offline Cache (`sw.js`):** Bumped `CACHE_NAME` from `igm-luna-wiki-offline-v2.1` to `igm-luna-wiki-offline-v2.1.1` while keeping all `1,353` precache entries intact.
+
+### Purpose
+Let players inspect every monster and boss drop directly from any Dungeon or Raid page without clicking into each individual enemy, while ensuring returning browsers pick up the updated UI immediately.
+
+---
+
 ## `v2-1` — Step 6: Pets, Doctrines, Achievements, Status Effects, Upgrades & Service Worker Cache Bump
 
 ### What Changed
