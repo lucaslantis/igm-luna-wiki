@@ -7,6 +7,12 @@
 
 ---
 
+## Update (v1.0.1) — Church of the False God Epic Raid Roster & Drops
+- **Church of the False God Epic Raid Completed:** Added all 8 Gnostic foes—5 Wave 1 Heralds (**Herald Yao**, **Herald Athoth**, **Herald Eloaios**, **Herald Astaphaios**, **Herald Adonin**) and 3 Wave 2 bosses (**Herald Sabbataios**, **Herald Sabaoth**, and **Yaldabaoth, The Demiurge**)—to the raid page and Bestiary.
+- **Guaranteed Gnostic Drops Linked:** Wired all 8 guaranteed 100% drops (**Serpent Fleece**, **Serpent Wraps**, **Serpent Maw**, **Serpent Eye**, **Serpent Scales**, **Serpent Flame**, **Serpent Tongue**, and **Promotion Scroll**) across the raid page, monster entries, and item pages.
+
+---
+
 ## First Release (v1.0) — What's New vs. Miku's Legacy Wiki
 
 Built on top of Miku's original crimson wiki base, **v1.0** expands the site into a complete, interconnected **Idle Guild Master — LunaV2.1** reference where every item, monster, area, class, and pet links directly together.

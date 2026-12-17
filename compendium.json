@@ -15979,7 +15979,24 @@
       "sprite": "assets/serpent_eye.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldAstaphaios",
+          "enemyName": "Herald Astaphaios",
+          "isBoss": false,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentEye.java"
     },
     {
@@ -16003,7 +16020,24 @@
       "sprite": "assets/serpent_flame.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldSabbataios",
+          "enemyName": "Herald Sabbataios",
+          "isBoss": true,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentFlame.java"
     },
     {
@@ -16027,7 +16061,24 @@
       "sprite": "assets/serpent_tongue.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldSabaoth",
+          "enemyName": "Herald Sabaoth",
+          "isBoss": true,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentTongue.java"
     },
     {
@@ -21294,7 +21345,24 @@
       "sprite": "assets/serpent_fleece.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldYao",
+          "enemyName": "Herald Yao",
+          "isBoss": false,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentFleece.java"
     },
     {
@@ -21320,7 +21388,24 @@
       "sprite": "assets/serpent_scales.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldAdonin",
+          "enemyName": "Herald Adonin",
+          "isBoss": false,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentScales.java"
     },
     {
@@ -21349,7 +21434,24 @@
       "sprite": "assets/serpent_wraps.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldAthoth",
+          "enemyName": "Herald Athoth",
+          "isBoss": false,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentWraps.java"
     },
     {
@@ -22628,6 +22730,22 @@
       "craftedFrom": [],
       "usedIn": [],
       "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "Yaldabaoth",
+          "enemyName": "Yaldabaoth, The Demiurge",
+          "isBoss": true,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        },
         {
           "sourceType": "enemy",
           "enemyId": "Cthulhu",
@@ -43791,7 +43909,24 @@
       "sprite": "assets/serpent_maw.png",
       "craftedFrom": [],
       "usedIn": [],
-      "droppedBy": [],
+      "droppedBy": [
+        {
+          "sourceType": "enemy",
+          "enemyId": "HeraldEloaios",
+          "enemyName": "Herald Eloaios",
+          "isBoss": false,
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "locations": [
+            {
+              "dungeonId": "ChurchOfTheFalseGod",
+              "name": "Church of the False God",
+              "type": "Raid"
+            }
+          ]
+        }
+      ],
       "sourceFile": "17_items_instances_part2.md::storage/data/items/instances/SerpentMaw.java"
     },
     {
@@ -46092,6 +46227,112 @@
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/GhostKnightEnemy.java"
     },
     {
+      "id": "HeraldSabaoth",
+      "name": "Herald Sabaoth",
+      "note": "Enemy — An apostle of the False God wearing a dragon face. It guards the church with visions borrowed from its master.",
+      "description": "An apostle of the False God wearing a dragon face. It guards the church with visions borrowed from its master.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 3500,
+        "constitution": 500,
+        "dexterity": 500,
+        "intelligence": 500,
+        "defense": 0,
+        "magicDefense": 0,
+        "minDamage": 335,
+        "maxDamage": 500,
+        "isMagic": true,
+        "isRanged": true,
+        "xp": 9600,
+        "rarity": 1,
+        "immunityToStatus": 0.5
+      },
+      "activeSkill": {
+        "id": "ACTIVE_SACRIFICE",
+        "name": "Sacrifice",
+        "description": "Makes an offering to the Great Serpent."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_CHURCH_SABAOTH",
+          "name": "Draconic Clairvoyance",
+          "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Petrify for 1 turn.  PETRIFY: Cannot dodge, takes 15% increased damage and skips its turn."
+        }
+      ],
+      "drops": [
+        {
+          "itemId": "SerpentTongue",
+          "name": "Serpent Tongue",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
+      "sprite": "assets/unit_herald_athoth.png",
+      "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldSabaoth.java"
+    },
+    {
+      "id": "HeraldSabbataios",
+      "name": "Herald Sabbataios",
+      "note": "Enemy — An apostle of the False God wearing a flaming face. It guards the church with visions borrowed from its master.",
+      "description": "An apostle of the False God wearing a flaming face. It guards the church with visions borrowed from its master.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 3500,
+        "constitution": 500,
+        "dexterity": 500,
+        "intelligence": 500,
+        "defense": 0,
+        "magicDefense": 0,
+        "minDamage": 335,
+        "maxDamage": 500,
+        "isMagic": true,
+        "isRanged": true,
+        "xp": 9600,
+        "rarity": 1,
+        "immunityToStatus": 0.5
+      },
+      "activeSkill": {
+        "id": "ACTIVE_SACRIFICE",
+        "name": "Sacrifice",
+        "description": "Makes an offering to the Great Serpent."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_CHURCH_SABBATAIOS",
+          "name": "Flaming Clairvoyance",
+          "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Ablaze for 1 turn.  ABLAZE: Takes 5% of maximum HP as magic damage at the start of each turn."
+        }
+      ],
+      "drops": [
+        {
+          "itemId": "SerpentFlame",
+          "name": "Serpent Flame",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
+      "sprite": "assets/unit_herald_sabbataios.png",
+      "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldSabbataios.java"
+    },
+    {
       "id": "KabarTheRotten",
       "name": "Ka'Bar, the Rotten",
       "note": "Enemy — A powerful mage devoted to the forbidden arts who successfully completed the transformation into a lich. It remained well hidden into the catacombs for centuries, taking advantages of the large number of fallen soldiers to build a huge army. It feels no pain, so physical damage is less effective.",
@@ -47123,6 +47364,58 @@
       ],
       "sprite": "assets/world_devourer.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/WorldDevourer.java"
+    },
+    {
+      "id": "Yaldabaoth",
+      "name": "Yaldabaoth, The Demiurge",
+      "note": "Enemy — The False God waits above the shattered tower, enthroned among the apostles who proclaim his borrowed power divine.",
+      "description": "The False God waits above the shattered tower, enthroned among the apostles who proclaim his borrowed power divine.",
+      "isBoss": true,
+      "stats": {
+        "maxHp": 30000,
+        "constitution": 300,
+        "dexterity": 300,
+        "intelligence": 300,
+        "defense": 30,
+        "magicDefense": 30,
+        "minDamage": 150,
+        "maxDamage": 1500,
+        "isMagic": true,
+        "isRanged": true,
+        "rarity": 1,
+        "immunityToStatus": 1.0
+      },
+      "activeSkill": {
+        "id": "ACTIVE_YALDABAOTH",
+        "name": "Demiurge's Judgment",
+        "description": "Strikes 5 random enemies for 3000% damage each."
+      },
+      "passiveSkills": [
+        {
+          "id": "PASSIVE_YALDABAOTH_SACRIFICE",
+          "name": "Sacrifice",
+          "description": "At the end of each turn, has a 20% chance to cast Sacrifice on an enemy for 10,000% damage. Completely immune to status effects."
+        }
+      ],
+      "drops": [
+        {
+          "itemId": "PromotionScroll",
+          "name": "Promotion Rune",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
+      "sprite": "assets/unit_yaldabaoth.png",
+      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Yaldabaoth.java"
     },
     {
       "id": "Abomination",
@@ -50452,8 +50745,23 @@
           "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Silence for 1 turn.  SILENCE: Cannot gain mana."
         }
       ],
-      "drops": [],
-      "locations": [],
+      "drops": [
+        {
+          "itemId": "SerpentScales",
+          "name": "Serpent Scales",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
       "sprite": "assets/unit_herald_adonin.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldAdonin.java"
     },
@@ -50490,8 +50798,23 @@
           "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Bleed for 12 charges.  BLEED: Takes 1 damage per Bleed charge at the start of its turn, then loses one charge."
         }
       ],
-      "drops": [],
-      "locations": [],
+      "drops": [
+        {
+          "itemId": "SerpentEye",
+          "name": "Serpent Eye",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
       "sprite": "assets/unit_herald_astaphaios.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldAstaphaios.java"
     },
@@ -50528,8 +50851,23 @@
           "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Entangle for 2 turns.  ENTANGLE: Cannot dodge, deals 20% reduced damage and takes 2% maximum HP damage each turn."
         }
       ],
-      "drops": [],
-      "locations": [],
+      "drops": [
+        {
+          "itemId": "SerpentWraps",
+          "name": "Serpent Wraps",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
       "sprite": "assets/unit_herald_eloaios.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldAthoth.java"
     },
@@ -50566,8 +50904,23 @@
           "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Stun for 1 turn.  STUN: Skips its turn."
         }
       ],
-      "drops": [],
-      "locations": [],
+      "drops": [
+        {
+          "itemId": "SerpentMaw",
+          "name": "Serpent Maw",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
       "sprite": "assets/unit_herald_sabaoth.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldEloaios.java"
     },
@@ -50676,82 +51029,6 @@
       ],
       "sprite": "assets/unit_herald_maya.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldMaya.java"
-    },
-    {
-      "id": "HeraldSabaoth",
-      "name": "Herald Sabaoth",
-      "note": "Enemy — An apostle of the False God wearing a dragon face. It guards the church with visions borrowed from its master.",
-      "description": "An apostle of the False God wearing a dragon face. It guards the church with visions borrowed from its master.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 3500,
-        "constitution": 500,
-        "dexterity": 500,
-        "intelligence": 500,
-        "defense": 0,
-        "magicDefense": 0,
-        "minDamage": 335,
-        "maxDamage": 500,
-        "isMagic": true,
-        "isRanged": true,
-        "xp": 9600,
-        "rarity": 1,
-        "immunityToStatus": 0.5
-      },
-      "activeSkill": {
-        "id": "ACTIVE_SACRIFICE",
-        "name": "Sacrifice",
-        "description": "Makes an offering to the Great Serpent."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_CHURCH_SABAOTH",
-          "name": "Draconic Clairvoyance",
-          "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Petrify for 1 turn.  PETRIFY: Cannot dodge, takes 15% increased damage and skips its turn."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/unit_herald_athoth.png",
-      "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldSabaoth.java"
-    },
-    {
-      "id": "HeraldSabbataios",
-      "name": "Herald Sabbataios",
-      "note": "Enemy — An apostle of the False God wearing a flaming face. It guards the church with visions borrowed from its master.",
-      "description": "An apostle of the False God wearing a flaming face. It guards the church with visions borrowed from its master.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 3500,
-        "constitution": 500,
-        "dexterity": 500,
-        "intelligence": 500,
-        "defense": 0,
-        "magicDefense": 0,
-        "minDamage": 335,
-        "maxDamage": 500,
-        "isMagic": true,
-        "isRanged": true,
-        "xp": 9600,
-        "rarity": 1,
-        "immunityToStatus": 0.5
-      },
-      "activeSkill": {
-        "id": "ACTIVE_SACRIFICE",
-        "name": "Sacrifice",
-        "description": "Makes an offering to the Great Serpent."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_CHURCH_SABBATAIOS",
-          "name": "Flaming Clairvoyance",
-          "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Ablaze for 1 turn.  ABLAZE: Takes 5% of maximum HP as magic damage at the start of each turn."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/unit_herald_sabbataios.png",
-      "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldSabbataios.java"
     },
     {
       "id": "HeraldShoran",
@@ -50892,8 +51169,23 @@
           "description": "Peers into the future. Extremely hard to hit. Attacks always hit. 50% status immunity. On hit, applies Poison for 1 turn.  POISON: Takes poison damage over time."
         }
       ],
-      "drops": [],
-      "locations": [],
+      "drops": [
+        {
+          "itemId": "SerpentFleece",
+          "name": "Serpent Fleece",
+          "chance": 1.0,
+          "minQty": 1,
+          "maxQty": 1,
+          "note": "weight 1000/1000"
+        }
+      ],
+      "locations": [
+        {
+          "dungeonId": "ChurchOfTheFalseGod",
+          "name": "Church of the False God",
+          "type": "Raid"
+        }
+      ],
       "sprite": "assets/unit_herald_yao.png",
       "sourceFile": "07_enemies_part1.md::storage/data/entities/enemies/units/HeraldYao.java"
     },
@@ -55515,43 +55807,6 @@
       ],
       "sprite": "assets/unit_wurm.png",
       "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Wurm.java"
-    },
-    {
-      "id": "Yaldabaoth",
-      "name": "Yaldabaoth, The Demiurge",
-      "note": "Enemy — The False God waits above the shattered tower, enthroned among the apostles who proclaim his borrowed power divine.",
-      "description": "The False God waits above the shattered tower, enthroned among the apostles who proclaim his borrowed power divine.",
-      "isBoss": false,
-      "stats": {
-        "maxHp": 30000,
-        "constitution": 300,
-        "dexterity": 300,
-        "intelligence": 300,
-        "defense": 30,
-        "magicDefense": 30,
-        "minDamage": 150,
-        "maxDamage": 1500,
-        "isMagic": true,
-        "isRanged": true,
-        "rarity": 1,
-        "immunityToStatus": 1.0
-      },
-      "activeSkill": {
-        "id": "ACTIVE_YALDABAOTH",
-        "name": "Demiurge's Judgment",
-        "description": "Strikes 5 random enemies for 3000% damage each."
-      },
-      "passiveSkills": [
-        {
-          "id": "PASSIVE_YALDABAOTH_SACRIFICE",
-          "name": "Sacrifice",
-          "description": "At the end of each turn, has a 20% chance to cast Sacrifice on an enemy for 10,000% damage. Completely immune to status effects."
-        }
-      ],
-      "drops": [],
-      "locations": [],
-      "sprite": "assets/unit_yaldabaoth.png",
-      "sourceFile": "08_enemies_part2.md::storage/data/entities/enemies/units/Yaldabaoth.java"
     }
   ],
   "recipes": [
@@ -65733,15 +65988,77 @@
     {
       "id": "ChurchOfTheFalseGod",
       "name": "Church of the False God",
-      "note": "Raid — Party size 8, 0 enemies, 0 bosses",
+      "note": "Raid — Party size 8, 8 enemies, 3 bosses",
       "type": "Raid",
       "isEpic": true,
       "order": 103,
       "unlockCondition": "",
       "partySize": 8,
       "darkness": 0,
-      "enemies": [],
-      "bosses": [],
+      "enemies": [
+        {
+          "enemyId": "HeraldYao",
+          "name": "Herald Yao",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "HeraldAthoth",
+          "name": "Herald Athoth",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "HeraldEloaios",
+          "name": "Herald Eloaios",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "HeraldAstaphaios",
+          "name": "Herald Astaphaios",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "HeraldAdonin",
+          "name": "Herald Adonin",
+          "isBoss": false,
+          "note": ""
+        },
+        {
+          "enemyId": "HeraldSabbataios",
+          "name": "Herald Sabbataios",
+          "isBoss": true,
+          "note": "Final wave boss (Wave 2)"
+        },
+        {
+          "enemyId": "HeraldSabaoth",
+          "name": "Herald Sabaoth",
+          "isBoss": true,
+          "note": "Final wave boss (Wave 2)"
+        },
+        {
+          "enemyId": "Yaldabaoth",
+          "name": "Yaldabaoth, The Demiurge",
+          "isBoss": true,
+          "note": "Final wave boss (Wave 2)"
+        }
+      ],
+      "bosses": [
+        {
+          "enemyId": "HeraldSabbataios",
+          "name": "Herald Sabbataios"
+        },
+        {
+          "enemyId": "HeraldSabaoth",
+          "name": "Herald Sabaoth"
+        },
+        {
+          "enemyId": "Yaldabaoth",
+          "name": "Yaldabaoth, The Demiurge"
+        }
+      ],
       "directDrops": [],
       "sprite": "assets/summary_church_of_the_false_god.png",
       "sourceFile": "14_raids.md::storage/data/places/raids/ChurchOfTheFalseGod.java"
