@@ -21,7 +21,7 @@ Built on top of Miku's original crimson wiki base, **v1.0** expands the site int
 - **12 Hidden Heroes (Spoiler-Safe):** Moved into Classes as the 6th branch tab so all playable heroes live in one place. Each Hidden Hero page shows the official in-game **Clue**, **Unlock Area**, and **Hidden Boss Encounter** by default, while keeping the true unlock requirement hidden behind an optional password-gated spoiler lock.
 
 ### Items, Crafting & Farming
-- **736 Browsable Items:** Organized into clean RPG tabs (**All**, **Weapon**, **Armor**, **Accessory**, **Consumable**, **Evo Vial**, **Material**) with contextual sub-filters for **Weapon** types (Sword, Axe, Dagger, Staff, Bow), **Armor** classes (Heavy, Medium, Light), and **Consumables** (Food, Potion, Egg, Other).
+- **735 Browsable Items:** Organized into clean RPG tabs (**All**, **Weapon**, **Armor**, **Accessory**, **Consumable**, **Evo Vial**, **Material**) with contextual sub-filters for **Weapon** types (Sword, Axe, Dagger, Staff, Bow), **Armor** classes (Heavy, Medium, Light), and **Consumables** (Food, Potion, Egg, Other).
 - **Complete Farming & Recipe Links:** Every item page now shows **Drops In** (Dungeons/Raids), **Dropped By** (monsters with drop rates and location badges), **Farm Ingredients In** (single-dungeon farming shortcuts for crafted gear), and inline `Dropped by Monster in Dungeon` links inside every crafting recipe.
 - **Cleaner Catalog:** Removed non-inventory Headquarters Upgrades and internal XP Books from the browsable items list and search so browsing gear and materials stays focused.
 

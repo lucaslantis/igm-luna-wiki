@@ -12416,31 +12416,6 @@
       "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/AbyssalCompendium.java"
     },
     {
-      "id": "AbyssalScarletMantle",
-      "name": "Abyssal Scarlet Mantle",
-      "note": "Accessory — +35% crit chance, +40% crit dmg",
-      "category": "Accessory",
-      "slot": "Accessory",
-      "rarity": "Standard",
-      "stats": {
-        "constitution": 50,
-        "dexterity": 50,
-        "intelligence": 50,
-        "criticalChance": 0.35,
-        "criticalDamage": 0.4
-      },
-      "effects": [
-        "+35% crit chance, +40% crit dmg"
-      ],
-      "sellValue": 214465,
-      "description": "An awe-inspiring mantle saturated with Ancestral Blood from the deepest abyss. Its suffocating crimson aura elevates all mortal faculties to mythical heights, delivering cataclysmic critical strikes.",
-      "sprite": "assets/abyssal_scarlet_mantle.png",
-      "craftedFrom": [],
-      "usedIn": [],
-      "droppedBy": [],
-      "sourceFile": "16_items_instances_part1.md::storage/data/items/instances/AbyssalScarletMantle.java"
-    },
-    {
       "id": "AmuletOfResurrection",
       "name": "Amulet of Resurrection",
       "note": "Accessory — 40% Resurrect",
