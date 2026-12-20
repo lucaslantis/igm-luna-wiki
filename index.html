@@ -250,7 +250,7 @@ function fmtStatVal(k,v){
 function fmtPct(chance){
   if(chance===null||chance===undefined)return 'Event / Special';
   const pct=chance*100;
-  return (pct<1?pct.toFixed(2):pct.toFixed(1))+'%';
+  return (pct>0&&pct<1?pct.toFixed(3).replace(/\.?0+$/,''):pct.toFixed(1))+'%';
 }
 
 function fmtQty(minQ,maxQ){
@@ -798,7 +798,9 @@ function cleanDropNote(note){
   if(!note)return '';
   const parts=String(note).split(';').map(s=>s.trim()).filter(Boolean).map(p=>{
     if(/^weight\s+\d+\s*\/\s*\d+$/i.test(p))return '';
+    if(/^Unreachable\s*\(/i.test(p)||/^Event condition only\b/i.test(p))return p;
     let s=p.replace(/^rollDrops\s*:\s*/i,'')
+           .replace(/\bweight\s+\d+\s*\/\s*\d+\b/ig,'')
            .replace(/\s*\(\s*\d+\s*\/\s*\d+\s*,\s*rollDrops\s*\)/ig,'')
            .replace(/\s*\(\s*rollDrops\s*\)/ig,'')
            .replace(/,?\s*rollDrops\b/ig,'')
@@ -1143,12 +1145,15 @@ function renderEnemyDetail(id){
 
 function dropChipsHtml(drops){
   if(!drops||!drops.length)return '<span class="muted">—</span>';
+  const itemCounts=new Map();
+  for(const d of drops)itemCounts.set(d.itemId,(itemCounts.get(d.itemId)||0)+1);
   return `<div class="drop-chips">${drops.map(d=>{
     const it=byId.item.get(d.itemId);
     const nm=d.name||it?.name||d.itemId;
     const img=imageFor(it||{id:d.itemId,name:nm},'item');
     const pct=fmtPct(d.chance);
-    const hasQty=(d.maxQty!=null&&d.maxQty>1)||(d.minQty!=null&&d.minQty>1);
+    const repeated=(itemCounts.get(d.itemId)||0)>1;
+    const hasQty=repeated||(d.maxQty!=null&&d.maxQty>1)||(d.minQty!=null&&d.minQty>1);
     const qty=hasQty?`${fmtQty(d.minQty,d.maxQty)}×`:'';
     return `<a class="drop-chip" href="#item/${encodeURIComponent(d.itemId)}" onclick="event.stopPropagation()">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(nm)}">`:''}<span>${esc(nm)}</span>${qty?`<span class="dqty">${esc(qty)}</span>`:''}<span class="dpct">${esc(pct)}</span></a>`;
   }).join('')}</div>`;

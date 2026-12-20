@@ -7,6 +7,15 @@
 
 ---
 
+## Update (v1.0.3) — Accurate Drop Rates, Multi-Qty Tiers & Metropolis Drops
+- **True Drop-Table Odds (Out of 1,000):** Recalculated all 175 monster drop tables using the game's real fixed 1,000-point cumulative roll instead of re-normalizing totals to 100%, correcting inflated percentages (such as **Stone Shaman**'s **Kindlequartz** from `100.0%` to `0.4%`) and showing exact sub-1% rates (e.g., `0.125%`, `0.05%`, `0.01%`).
+- **Split Multi-Quantity Drop Tiers:** Monsters that drop the same item at multiple stack sizes—such as **Slime**, **Slime King**, **Electric/Fire/Frozen/Void Slime**, and **Dreamwrought Swarm**—now list each quantity tier separately with its true chance (e.g., `1×`, `2×`, `3×` instead of a merged range).
+- **Metropolis Mobs & Boss Bonus Rolls:** Added drop tables for all 9 regular **Metropolis bathed in Yellow** enemies (**Civilian A/B/C**, **Gunman**, **Hitman**, **Man-Made Dragon**, **Militia**, **Poet in Yellow**, **Prisoner**) and added the separate bonus **Unobtainium** (1–2×) roll to **The Keeper**, **Large Metal Monstrosity**, and **Man Devourer**.
+- **Independent Deep / Dagon Drop Tables:** Fixed all 6 **Sunken Monolith** / **Sorrowful Seas** enemies (**Deep Caller**, **Deep Cultist**, **Deep Protector**, **Deep Villager**, **Priest of Dagon**, **Star Spawn**) to display independent drop rolls and `1–3×` quantities for **Seaworn Silk** and **Petrified Wood**.
+- **Room Search Bundles & Overflow / Event Labels:** Added **Frostbite Peaks** `3×` room-search bundle drops alongside `1×` loose finds, clearly marked event-conditional **Black Ooze** drops (`Event condition only (20%)`), and flagged items blocked by the game's own drop-table overflow (`0.0%`, `Unreachable (game drop-table overflow)`—e.g., **World Devourer**, **Gold Snake**, **Dreamwrought Swarm**).
+
+---
+
 ## Update (v1.0.2) — Missing Drops, Promotion Rune & Shop Sources
 - **Complete Promotion Rune Sources:** Updated **Promotion Rune** to list all 4 ways to get it: **Cthulhu, The Great Old One** (`100.0%`, 2× in **Sorrowful Seas**), **Yaldabaoth, The Demiurge** (`100.0%`, 1× in **Church of the False God**), **Father Dagon** (`10.0%`, 1× in **The Sunken Monolith**), and the **Free Starter Pack** (1× one-time claim in Shop).
 - **Accurate Boss Drop Rates & Missing Drops Added:** Fixed guaranteed and independent boss drops for **Cthulhu**, **Father Dagon** (**Dagon's Essence** 1–3× at 75.0%), **Legate Hadrian** (**Evo-21 Vial** and **Evo-23 Vial** both 100.0%), and **Smoldering Titan** (**Infernite** 100.0%, **Fiery Core** 12.5%). Added missing **Metropolis bathed in Yellow** boss drops (**Unobtainium**, **Keeper's Skull**, **Hand Grenade**, **Man Eater**) and **Snake Pits** serpent drops (**Serpent Scales**, **Serpent Meat**).
