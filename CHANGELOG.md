@@ -7,6 +7,20 @@
 
 ---
 
+## Update (v1.0.6) — Gear Passives & Procs, Searchable Gear Picker & Hero Traits
+- **Real Item Passives & Status Procs:** Wired combat passives and status triggers across weapons, armor, and accessories—including on-hit status procs, when-hit/dodge triggers, retaliation damage, attack-speed extra attacks, end-of-turn item actions, resurrection amulets, and unique weapon/armor hooks. Only summon-dependent or save-stacking gimmicks remain labeled as simplified.
+- **Searchable Gear Picker:** Replaced the plain gear dropdowns with a fast searchable modal for Weapons, Armor, and Accessories. Filter by item name, stats, or effect text, and view each item's **sprite, basic stats, and short description/effects** before equipping, plus a compact summary under every equipped slot.
+- **Hero Traits:** Added **Trait 1 (Primary)** and **Trait 2 (Secondary)** pickers to every hero card (including all base and `+` upgrade traits), updating live stats and combat behavior right away. **Hidden Heroes** automatically display their fixed traits, and **Save Setup** / Build JSON persist your selected traits cleanly.
+
+---
+
+## Update (v1.0.5) — Full Endgame Hero Skills, Status Effects & Saved Playground Setups
+- **Real Skills for All 72 Endgame Heroes:** Replaced placeholder fallbacks across all **60 Tier 9/10 classes** and **12 Hidden Heroes** with their actual active and passive mechanics (multi-target & distinct-target AoE, multi-hit bursts, conditional debuffs, heals/shields/revives, counterattacks, darkness scaling, and rank-scaled Hidden Hero abilities). Only persistent minion summons remain noted as simplified.
+- **Full Status Effect Engine & Visual Pills:** All 37 combat status effects now apply, stack/refresh, trigger their mechanical effects (including Bleed armor shred, Ablaze/Entangle/Frozen/Terrify/Leech DoTs, Thorns backlash, Sleep wake checks, Bloodlust-to-Tired expiry, Exalt/Delirium/Sinister Curse modifiers, and cleansing), and display as icon pills with stacks/turns on party & enemy status cards above the combat log.
+- **Save Setup & Clear Log:** Added **Save Setup** (persists your party, gear, doctrines, pets, enemies, darkness, and seed in browser storage and auto-restores on reload), **Clear Saved / Reset**, and **Clear Log** buttons to the Playground.
+
+---
+
 ## Update (v1.0.4) — Endgame Build Planner, Doctrine Picker & Combat Playground
 - **New Playground Sandbox:** Added an interactive **Playground** tab where you can assemble a party of 1–4 endgame heroes (**Tier 9** & **Tier 10** classes, plus **Hidden Heroes** once unlocked) and test them against 1–4 enemies or any **Dungeon / Raid** wave preset with adjustable Darkness.
 - **Interactive Doctrine Skill-Point Picker & Dual Doctrines:** Allocate Doctrine points directly across individual Doctrine abilities (`+`/`−`, **Max Preset**, and **Reset**) using your hero's real level-based point budget. **Tier 10** classes and **Lv.50+ Hidden Heroes** unlock **2 distinct Doctrine slots** sharing the same point pool, while **Tier 9** and lower-level Hidden Heroes use 1 slot.

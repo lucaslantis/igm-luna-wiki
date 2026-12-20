@@ -60,7 +60,149 @@ const PG_DOCTRINE_SPECIAL_SCRIPTED = new Set([
   'LORE_MASTER', 'RAGEBOUND', 'EYE_FOR_AN_EYE', 'BEAT_THE_ODDS'
 ]);
 
+const PG_STORAGE_KEY = 'igm_luna_playground_setup_v1';
+
 let pgState = null;
+let pgGearPicker = null;
+let pgEscBound = false;
+
+function pgGearTraitsData() {
+  return (typeof window !== 'undefined' && window.PG_GEAR_TRAITS_DATA) ? window.PG_GEAR_TRAITS_DATA : null;
+}
+
+function pgTraitById(id) {
+  if (!id) return null;
+  return pgGearTraitsData()?.traits?.[id] || null;
+}
+
+function pgItemFx(itemId) {
+  if (!itemId) return null;
+  return pgGearTraitsData()?.items?.[itemId] || null;
+}
+
+function pgHiddenFixedTraits(hero) {
+  if (!hero || !hero._isHidden) return null;
+  const fromData = pgGearTraitsData()?.hiddenFixedTraits?.[hero.id];
+  if (fromData) return { common: fromData.common || '', rare: fromData.rare || '' };
+  const t = hero.traits || {};
+  return { common: t.common || '', rare: t.rare || '' };
+}
+
+function pgFormatItemStatsLine(it) {
+  if (!it) return '';
+  const s = it.stats || {};
+  const parts = [];
+  const push = (val, lbl, fmt) => {
+    if (val === undefined || val === null || val === 0 || val === false) return;
+    parts.push(fmt ? fmt(val) : `${val > 0 ? '+' : ''}${val} ${lbl}`);
+  };
+  push(s.maxHp, 'HP');
+  push(s.constitution, 'CON');
+  push(s.dexterity, 'DEX');
+  push(s.intelligence, 'INT');
+  push(s.defense, 'PDef');
+  push(s.magicDefense, 'MDef');
+  push(s.criticalChance, 'Crit', v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% Crit`);
+  push(s.criticalDamage, 'CritDmg', v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% CritDmg`);
+  push(s.flatDodgeChance, 'Dodge', v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% Dodge`);
+  push(s.manaRegen, 'Mana', v => `${v > 0 ? '+' : ''}${v} Mana/t`);
+  push(s.threat, 'Threat');
+  push(s.defensePerThreat, 'Def/Thr');
+  push(s.lifesteal, 'LS', v => `${v > 0 ? '+' : ''}${v}% LS`);
+  push(s.healingModifier, 'Heal', v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% Heal`);
+  push(s.immunityToStatus, 'Imm', v => `${Math.round(v * 100)}% Status Imm`);
+  push(s.counterattack, 'Counter', v => `${Math.round(v * 100)}% Counter`);
+  push(s.darknessReduction, 'Dark', v => `-${v} Dark`);
+  push(s.darknessDamageAmplification, 'DarkDmg', v => `+${(v * 100).toFixed(1).replace(/\.0$/, '')}%×Dark`);
+  push(s.regeneration, 'Regen', v => `+${v} Regen/t`);
+  push(s.attackSpeed, 'ASPD', v => `+${v}% ASPD`);
+  if (s.alwaysHits) parts.push('Always Hits');
+  if (s.initiative) parts.push('Initiative');
+  if (s.forcesMagic) parts.push('Forces Magic');
+  return parts.join(' • ');
+}
+
+function pgItemEffectLine(it) {
+  if (!it) return '';
+  const fx = pgItemFx(it.id);
+  if (fx?.summary) return fx.summary;
+  if (Array.isArray(it.effects) && it.effects.length) return it.effects.join('; ');
+  return it.description || '';
+}
+
+function pgSaveSetupToStorage() {
+  if (!pgState) return false;
+  try {
+    const payload = {
+      v: 1,
+      heroes: pgState.heroes,
+      enemies: pgState.enemies,
+      dungeonPreset: pgState.dungeonPreset || '',
+      darkness: Number(pgState.darkness || 0),
+      seed: Number(pgState.seed || 1337)
+    };
+    localStorage.setItem(PG_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function pgLoadSetupFromStorage() {
+  try {
+    const raw = localStorage.getItem(PG_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.heroes) || !Array.isArray(parsed.enemies)) return null;
+    const validHeroes = parsed.heroes.slice(0, 4).filter(h => h && pgFindHero(h.heroId)).map(pgNormalizeHeroSlot);
+    const validEnemies = parsed.enemies.slice(0, 4).filter(e => e && byId.enemy.has(e.enemyId));
+    if (!validHeroes.length || !validEnemies.length) return null;
+    return {
+      heroes: validHeroes,
+      enemies: validEnemies,
+      dungeonPreset: String(parsed.dungeonPreset || ''),
+      darkness: Math.max(0, Math.min(100, Number(parsed.darkness) || 0)),
+      seed: Number(parsed.seed) || 1337
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
+function pgHasSavedSetup() {
+  try { return Boolean(localStorage.getItem(PG_STORAGE_KEY)); } catch (err) { return false; }
+}
+
+function pgClearSavedSetup() {
+  try { localStorage.removeItem(PG_STORAGE_KEY); } catch (err) {}
+}
+
+function pgStatusInfo(statusId) {
+  if (db && Array.isArray(db.statusEffects)) {
+    const found = db.statusEffects.find(s => s.id === statusId);
+    if (found) return found;
+  }
+  const negGuess = !['REGENERATION', 'DEFENSIVE_STANCE', 'FALSE_LIFE', 'RAGE', 'FRENZY', 'ANOINTED', 'INSPIRE', 'EXALT', 'DELIRIUM', 'SKELETON_KEY', 'BLOODLUST', 'EVASION', 'GREATER_EVASION', 'FEEBLE_TETHER'].includes(statusId);
+  return {
+    id: statusId,
+    name: statusId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    negative: negGuess,
+    stackable: statusId === 'BLEED' || statusId === 'THORNS' || statusId === 'LEECH',
+    sprite: ''
+  };
+}
+
+function pgStatusLabel(statusId) {
+  return pgStatusInfo(statusId).name || statusId;
+}
+
+function pgIsStatusNegative(statusId) {
+  return Boolean(pgStatusInfo(statusId).negative);
+}
+
+function pgIsStatusStackable(statusId) {
+  return Boolean(pgStatusInfo(statusId).stackable);
+}
 
 function pgEnsureStyles() {
   if (document.getElementById('pg-styles')) return;
@@ -116,7 +258,54 @@ function pgEnsureStyles() {
     .pg-doc-ctrl button:disabled{opacity:.35;cursor:not-allowed}
     .pg-doc-ctrl span{min-width:26px;text-align:center;font-size:11px;font-weight:700;color:#ffd9e0}
     .pg-doc-desc{font-size:10px;color:var(--muted);line-height:1.3}
-    @media(max-width:960px){.pg-grid{grid-template-columns:1fr}.pg-summary{grid-template-columns:repeat(2,1fr)}.pg-doc-nodes{grid-template-columns:1fr}}
+    .pg-status-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:18px}
+    .pg-status-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:99px;font-size:10px;font-weight:700;line-height:1.2;border:1px solid #593347;background:#22121b;color:#ffe6ec;white-space:nowrap}
+    .pg-status-pill.neg{background:#34121d;border-color:#8a2c44;color:#ffb4c4}
+    .pg-status-pill.pos{background:#122d22;border-color:#2c7d59;color:#b4f5d6}
+    .pg-status-pill.hist{opacity:.72;border-style:dashed}
+    .pg-status-pill img{width:14px;height:14px;object-fit:contain;image-rendering:pixelated;border-radius:3px}
+    .pg-battle-units{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+    .pg-unit-group-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 6px}
+    .pg-unit-card{background:#120b11;border:1px solid #3c1e2a;border-radius:10px;padding:8px 10px;margin-bottom:7px}
+    .pg-unit-card.dead{opacity:.58;border-color:#5a1c28}
+    .pg-unit-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+    .pg-unit-name{display:flex;align-items:center;gap:7px;font-weight:700;color:#ffe7eb;min-width:0}
+    .pg-hp-bar{height:7px;background:#26131c;border-radius:99px;overflow:hidden;margin-top:5px}
+    .pg-hp-fill{height:100%;background:linear-gradient(90deg,#2fa86f,#6fe6a6);border-radius:99px}
+    .pg-hp-fill.enemy{background:linear-gradient(90deg,#a82342,#ff5e7d)}
+    .pg-hp-fill.dead{width:0!important}
+    .pg-toast{font-size:11px;color:#8ff0b8;font-weight:650;padding:3px 8px;border-radius:99px;background:#122e22;border:1px solid #2b8a5b}
+    .pg-log-passive{color:#9ee8ff}
+    .pg-log-aoe{color:#ffb87d}
+    .pg-gear-btn{width:100%;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#1b1119;color:var(--text);text-align:left;cursor:pointer;min-height:36px}
+    .pg-gear-btn:hover:not(:disabled){border-color:var(--red);background:#291320}
+    .pg-gear-btn:disabled{opacity:.48;cursor:not-allowed}
+    .pg-gear-btn-main{flex:1;min-width:0;overflow:hidden}
+    .pg-gear-btn-name{display:block;font-size:12px;font-weight:650;color:#ffe7eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pg-gear-btn img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated;flex:none;border-radius:4px}
+    .pg-gear-clear{padding:2px 6px;border-radius:6px;border:1px solid #6b263b;background:#2a131f;color:#ff9daf;font-size:10px;line-height:1.2;flex:none}
+    .pg-gear-clear:hover{border-color:var(--red);background:#4a1729}
+    .pg-gear-summary{font-size:10px;line-height:1.3;color:var(--muted);margin-top:3px;min-height:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .pg-gear-summary b{color:#ffccd6;font-weight:600}
+    .pg-trait-summary{font-size:10px;color:#ffd0da;background:#1a0f18;border:1px solid #3c1e2a;border-radius:7px;padding:4px 7px;margin-top:5px;line-height:1.35}
+    .pg-modal-backdrop{position:fixed;inset:0;z-index:999;background:rgba(8,4,8,.82);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(2px)}
+    .pg-modal{width:min(680px,100%);max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(155deg,#1f101a,#120911);border:1px solid #7d2c44;border-radius:14px;box-shadow:0 20px 55px rgba(0,0,0,.65);overflow:hidden}
+    .pg-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #3c1e2a}
+    .pg-modal-head h4{margin:0;font:600 16px Georgia,serif;color:#ffe4ea}
+    .pg-modal-search-wrap{padding:10px 14px;border-bottom:1px solid #321824;background:#160c14}
+    .pg-modal-search{width:100%;padding:8px 11px;border-radius:9px;border:1px solid #6b263b;background:#21121d;color:#fff;font:13px/1.3 system-ui,sans-serif;outline:none}
+    .pg-modal-search:focus{border-color:var(--red)}
+    .pg-gear-list{overflow-y:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:6px;max-height:60vh}
+    .pg-gear-opt{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid #3c1e2a;background:#180e16;color:var(--text);cursor:pointer}
+    .pg-gear-opt:hover{border-color:var(--red);background:#291421}
+    .pg-gear-opt.selected{border-color:#d44465;background:#2e1422}
+    .pg-gear-opt img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none;background:#10080e;border:1px solid #3b1e29;border-radius:7px;padding:2px}
+    .pg-gear-opt-body{flex:1;min-width:0}
+    .pg-gear-opt-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .pg-gear-opt-top b{font-size:13px;color:#ffe7eb}
+    .pg-gear-opt-stats{font-size:11px;color:#ffd0da;margin-top:2px;line-height:1.3}
+    .pg-gear-opt-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.32}
+    @media(max-width:960px){.pg-grid,.pg-battle-units{grid-template-columns:1fr}.pg-summary{grid-template-columns:repeat(2,1fr)}.pg-doc-nodes{grid-template-columns:1fr}}
   `;
   document.head.appendChild(st);
 }
@@ -158,10 +347,13 @@ function pgCreateHeroSlot(heroId) {
   const eligible = pgGetEligibleHeroes();
   const h = (heroId && pgFindHero(heroId)) || eligible[0] || null;
   const maxLv = h?.baseStats?.maxLevel || 45;
+  const fixed = pgHiddenFixedTraits(h);
   return {
     heroId: h ? h.id : '',
     level: maxLv,
     ascRank: 0,
+    trait1: fixed ? fixed.common : '',
+    trait2: fixed ? fixed.rare : '',
     weaponId: '',
     armorId: '',
     acc1Id: '',
@@ -229,6 +421,17 @@ function pgNormalizeHeroSlot(raw) {
     });
   }
   delete slot.doctrineId;
+  // Backward-compatible Trait validation & Hidden Hero fixed traits
+  const fixed = pgHiddenFixedTraits(hero);
+  if (fixed) {
+    slot.trait1 = fixed.common || '';
+    slot.trait2 = fixed.rare || '';
+  } else {
+    const t1 = pgTraitById(slot.trait1);
+    const t2 = pgTraitById(slot.trait2);
+    slot.trait1 = (t1 && t1.slot === 'common') ? t1.id : '';
+    slot.trait2 = (t2 && t2.slot === 'rare') ? t2.id : '';
+  }
   return slot;
 }
 
@@ -250,6 +453,22 @@ function pgDoctrineSpent(slot, maxSlots) {
 
 function pgInitState() {
   if (pgState) return pgState;
+  const saved = pgLoadSetupFromStorage();
+  if (saved) {
+    pgState = {
+      heroes: saved.heroes,
+      enemies: saved.enemies,
+      dungeonPreset: saved.dungeonPreset,
+      darkness: saved.darkness,
+      seed: saved.seed,
+      ioOpen: false,
+      ioMessage: '',
+      saveMsg: 'Restored saved setup.',
+      lastSingle: null,
+      lastBatch: null
+    };
+    return pgState;
+  }
   const eligible = pgGetEligibleHeroes();
   const defaultHero = eligible.find(h => h.id === 'AbsoluteFortress') || eligible[0];
   const defaultHero2 = eligible.find(h => h.id === 'Archangel') || eligible[1] || defaultHero;
@@ -273,6 +492,7 @@ function pgInitState() {
     seed: 1337,
     ioOpen: false,
     ioMessage: '',
+    saveMsg: '',
     lastSingle: null,
     lastBatch: null
   };
@@ -356,11 +576,28 @@ function pgComputeHeroStats(slot) {
 
   let gHp = 0, gCon = 0, gDex = 0, gInt = 0, gDef = 0, gMDef = 0;
   let gCrit = 0, gCritDmg = 0, gDodge = 0, gMana = 0, gThreat = 0;
-  let gDefPerThreat = 0, gLifesteal = 0, gDarkRed = 0, gHealMod = 0, gRegen = 0;
+  let gDefPerThreat = 0, gLifesteal = 0, gDarkRed = 0, gDarkAmp = 0, gHealMod = 0, gRegen = 0;
+  let gImmunity = 0, gCounter = 0, gAttackSpeed = 0, gRetalPhys = 0, gRetalMag = 0;
+  let gOnFireBonus = 0, gFreezeBonus = 0, gBloodflameBonus = 0, gRegenBonus = 0;
+  let gExaltExtraTurns = 0, gDecayFlat = 0, gExtraAtkBonus = 0, gThornsWhenHit = 0;
+  let gOutgoingMult = 1.0, gHitChanceBonus = 0;
   let alwaysHits = false, initiative = false, forcesMagic = false;
+  let dodgeCounterattack = false, sleepOnCritical = false, stunAfterAttack = false;
+  let frenzyOnHit = false, randomDamageRange = false, serpentBite = false;
+  let fireAndIce = false, orderlyArmor = false, oceansPressure = false;
+  let goneWithTheWind = false, selfPoisonStartTurn = false, shieldFromDmgPct = 0;
+  let aerodynamicGarb = false, carrionCleaver = false, deadlyThrowingKnife = false;
+  let eyeOfTheKeeper = false, handGrenade = false, hourglassOfRuin = false;
+  let kingInYellow = false, m1918 = false, robesOfReversal = false;
+  let spellbreaker = false, springfieldBayonet = false, yellowSilkRobes = false;
+  let resurrectChances = [], itemOnTargetHit = [], itemOnSelfHit = [];
+  let itemEndOfTurn = [], itemLunaHooks = [], itemBasicFollowups = [];
+  let weaponDeltaOverride = null, weaponIsMagicOverride = false;
+  const scriptedItems = [];
 
   for (const it of gear) {
     const s = it.stats || {};
+    const fx = pgItemFx(it.id);
     const defMult = (doc.doubleAccDef && it.category === 'Accessory') ? 2 : 1;
     gHp += Number(s.maxHp || 0);
     gCon += Number(s.constitution || 0);
@@ -374,16 +611,112 @@ function pgComputeHeroStats(slot) {
     gMana += Number(s.manaRegen || 0);
     gThreat += Number(s.threat || 0);
     gDefPerThreat += Number(s.defensePerThreat || 0);
-    gLifesteal += Number(s.lifesteal || 0);
+    // Verified Java fix: item.lifesteal is integer percentage (e.g. 20 = 20%)
+    gLifesteal += Number(s.lifesteal || 0) * 0.01;
+    gImmunity += Number(s.immunityToStatus || 0);
+    gCounter += Number(s.counterattack || 0);
     gDarkRed += Number(s.darknessReduction || 0);
+    gDarkAmp += Number(s.darknessDamageAmplification || 0);
     gHealMod += Number(s.healingModifier || 0);
     gRegen += Number(s.regeneration || 0);
     if (s.alwaysHits) alwaysHits = true;
     if (s.initiative) initiative = true;
     if (s.forcesMagic) forcesMagic = true;
-    if (Array.isArray(it.effects) && it.effects.length > 0) {
-      fallbacks.push(`Item passive: ${it.name}`);
+
+    if (fx) {
+      if (it.category === 'Weapon') {
+        if (fx.damageDelta !== undefined) weaponDeltaOverride = fx.damageDelta;
+        if (fx.isMagic) weaponIsMagicOverride = true;
+      }
+      gAttackSpeed += Number(fx.attackSpeed || 0);
+      gRetalPhys += Number(fx.retaliationPhys || 0);
+      gRetalMag += Number(fx.retaliationMag || 0);
+      gOnFireBonus += Number(fx.onFireBonusDamage || 0);
+      gFreezeBonus += Number(fx.freezeBonusDamage || 0);
+      gBloodflameBonus += Number(fx.bloodflameDamageBonus || 0);
+      gRegenBonus += Number(fx.regenerationBonus || 0);
+      gExaltExtraTurns += Number(fx.exaltInspireBonusTurns || 0);
+      gDecayFlat += Number(fx.decay || 0);
+      gExtraAtkBonus += Number(fx.extraAttackBonusDamage || 0);
+      gThornsWhenHit += Number(fx.thornsWhenHitStacks || 0);
+      if (fx.outgoingDamageMultiplier) gOutgoingMult *= Number(fx.outgoingDamageMultiplier);
+      if (fx.dodgeCounterattack) dodgeCounterattack = true;
+      if (fx.sleepOnCritical) sleepOnCritical = true;
+      if (fx.stunAfterAttack) stunAfterAttack = true;
+      if (fx.frenzyOnHit) frenzyOnHit = true;
+      if (fx.randomDamageRange) randomDamageRange = true;
+      if (Array.isArray(fx.basicFollowups)) itemBasicFollowups.push(...fx.basicFollowups);
+      if (Array.isArray(fx.onTargetHit)) {
+        for (const st of fx.onTargetHit) itemOnTargetHit.push({ ...st, _src: it.name });
+      }
+      if (Array.isArray(fx.onSelfHit)) {
+        for (const st of fx.onSelfHit) itemOnSelfHit.push({ ...st, _src: it.name });
+      }
+      if (fx.endOfTurn) itemEndOfTurn.push({ ...fx.endOfTurn, _src: it.name });
+      if (fx.luna) {
+        itemLunaHooks.push({ id: it.id, name: it.name, ...fx.luna });
+        if (fx.luna.hitChanceBonus) gHitChanceBonus += Number(fx.luna.hitChanceBonus);
+      }
+      if (fx.special) {
+        if (fx.special.reviveChance) resurrectChances.push({ name: it.name, chance: Number(fx.special.reviveChance) });
+        if (fx.special.scaleByThreat) serpentBite = true;
+        if (fx.special.fireAndIce) fireAndIce = true;
+        if (fx.special.doubleCounterattack) orderlyArmor = true;
+        if (fx.special.oceansPressure) oceansPressure = true;
+        if (fx.special.goneWithTheWind) goneWithTheWind = true;
+        if (fx.special.selfPoisonStartTurn) selfPoisonStartTurn = true;
+        if (fx.special.shieldFromDamagePct) shieldFromDmgPct += Number(fx.special.shieldFromDamagePct);
+      }
+      if (fx.carcosa) {
+        if (fx.carcosa.aerodynamicGarb) aerodynamicGarb = true;
+        if (fx.carcosa.carrionCleaver) carrionCleaver = true;
+        if (fx.carcosa.deadlyThrowingKnife) deadlyThrowingKnife = true;
+        if (fx.carcosa.eyeOfTheKeeper) eyeOfTheKeeper = true;
+        if (fx.carcosa.handGrenade) handGrenade = true;
+        if (fx.carcosa.hourglassOfRuin) hourglassOfRuin = true;
+        if (fx.carcosa.kingInYellow) kingInYellow = true;
+        if (fx.carcosa.m1918) m1918 = true;
+        if (fx.carcosa.robesOfReversal) robesOfReversal = true;
+        if (fx.carcosa.spellbreaker) spellbreaker = true;
+        if (fx.carcosa.springfieldBayonet) springfieldBayonet = true;
+        if (fx.carcosa.yellowSilkRobes) yellowSilkRobes = true;
+      }
+      if (fx.mode === 'fallback') {
+        fallbacks.push(`Item: ${it.name} (${fx.fallbackReason || 'unmodeled'})`);
+      } else if (fx.mode === 'scripted') {
+        scriptedItems.push(it.name);
+      }
     }
+  }
+
+  // Hero Traits (Primary = common stat multipliers, Secondary = rare combat bonuses)
+  const fixedTraits = pgHiddenFixedTraits(hero);
+  const t1 = pgTraitById(fixedTraits ? fixedTraits.common : slot.trait1);
+  const t2 = pgTraitById(fixedTraits ? fixedTraits.rare : slot.trait2);
+  let damageTakenMult = 1.0, decayPct = 0, startShieldPct = 0, loneWolf = false;
+  let traitAttackDmgMult = 1.0, traitCritDmgMult = 1.0, traitHealMult = 1.0, traitArmorIgnore = 0;
+  const heroRankTier = Math.floor(maxLevel / 5);
+  if (t2) {
+    gMana += Number(t2.manaRegen || 0);
+    gThreat += Number(t2.threat || 0);
+    gDarkRed += Number(t2.darknessReduction || 0);
+    gImmunity += Number(t2.immunityToStatus || 0);
+    gDodge += Number(t2.flatDodge || 0);
+    gCrit += Number(t2.critChance || 0);
+    gLifesteal += Number(t2.lifesteal || 0);
+    gCounter += Number(t2.counterattack || 0);
+    gDarkAmp += Number(t2.darknessDamageAmp || 0);
+    traitArmorIgnore += Number(t2.armorIgnore || 0);
+    gHitChanceBonus += Number(t2.hitChanceBonus || 0);
+    if (t2.initiative) initiative = true;
+    if (t2.critDamageMult) traitCritDmgMult *= Number(t2.critDamageMult);
+    if (t2.healMult) traitHealMult *= Number(t2.healMult);
+    if (t2.attackDamageMult) traitAttackDmgMult *= Number(t2.attackDamageMult);
+    if (t2.damageTakenMult) damageTakenMult *= Number(t2.damageTakenMult);
+    if (t2.dragonBlood) damageTakenMult *= Math.max(0, 1 - heroRankTier * 0.01);
+    if (t2.decayPct) decayPct += Number(t2.decayPct);
+    if (t2.startShieldPct) startShieldPct = Math.max(startShieldPct, Number(t2.startShieldPct));
+    if (t2.loneWolf) loneWolf = true;
   }
 
   // Pet bonuses
@@ -400,32 +733,55 @@ function pgComputeHeroStats(slot) {
     }
   }
 
-  // Verified LunaV2.1 stat formulas (Adventurer.calculateTotalStat)
-  const constitution = Math.floor(baseCon * ascMult) + doc.constitution + gCon;
-  const intelligence = Math.floor(baseInt * ascMult) + doc.intelligence + gInt;
-  const dexterity = Math.floor(baseDex * ascMult) + doc.dexterity + gDex;
+  // Extracted class flags & passive/active definitions (playground_skills.js)
+  const skillData = (typeof window !== 'undefined' ? window.PG_SKILLS_DATA?.heroes?.[hero.id] : null) || null;
+  const cf = skillData?.classFlags || {};
+  const passiveMeta = skillData?.passive || null;
+
+  // Apply class-level bonuses (only fields NOT already in compendium.json baseStats)
+  gLifesteal += Number(cf.baseLifesteal || 0) * 0.01;
+  gDodge += Number(cf.flatDodgeChance || 0);
+  gDarkRed += Number(cf.darknessReduction || 0);
+  gDarkAmp += Number(cf.darknessDamageAmplification || 0);
+  gHealMod += Number(cf.healingModifier || 0);
+  gRegen += Number(cf.regeneration || 0);
+  gCounter += Number(cf.counterattack || 0);
+  if (cf.alwaysHits) alwaysHits = true;
+  if (cf.initiative) initiative = true;
+
+  // Verified LunaV2.1 stat formulas (Adventurer.calculateTotalStat + Primary Trait multipliers)
+  const constitution = Math.round((Math.floor(baseCon * ascMult) + doc.constitution + gCon) * (t1?.conMult || 1));
+  const intelligence = Math.round((Math.floor(baseInt * ascMult) + doc.intelligence + gInt) * (t1?.intMult || 1));
+  const dexterity = Math.round((Math.floor(baseDex * ascMult) + doc.dexterity + gDex) * (t1?.dexMult || 1));
   const maxHp = Math.floor((baseMaxHp + level - 1) * ascMult) + doc.maxHp + gHp;
+  if (t2?.trollBlood) {
+    gRegen += Math.floor((maxHp * heroRankTier + 100) / 200);
+  }
   const threat = Math.max(1, baseThreat + gThreat + doc.threat);
   const defense = baseDef + doc.defense + gDef + (gDefPerThreat * threat);
   const magicDefense = baseMDef + doc.magicDefense + gMDef + (gDefPerThreat * threat);
 
   // Weapon scaling & damage range (Adventurer.calculateMin/MaxAttackDamage)
   const wRule = weapon ? (PG_WEAPON_RULES[weapon.slot] || PG_WEAPON_RULES.Sword) : null;
+  const effDelta = weaponDeltaOverride !== null ? weaponDeltaOverride : (wRule ? wRule.delta : 0);
   const conScale = bs.attackConScaling ?? (wRule ? wRule.con : 0);
   const intScale = bs.attackIntScaling ?? (wRule ? wRule.int : 0);
   const dexScale = bs.attackDexScaling ?? (wRule ? wRule.dex : 0);
-  const isMagic = forcesMagic || Boolean(wRule?.isMagic);
+  const isMagic = forcesMagic || weaponIsMagicOverride || Boolean(cf.isMagic) || Boolean(wRule?.isMagic);
 
   let minDamage = 1, maxDamage = 1;
   if (weapon && wRule) {
     const cPart = Math.round(constitution * conScale);
     const iPart = Math.round(intelligence * intScale);
     const dPart = Math.round(dexterity * dexScale);
-    const mod = weapon.slot === 'Axe' ? (cPart + iPart) : (cPart + iPart + dPart);
-    minDamage = Math.max(1, Math.round(mod * (1 - wRule.delta)));
-    maxDamage = Math.max(minDamage, Math.round(mod * (1 + wRule.delta)));
+    let mod = weapon.slot === 'Axe' ? (cPart + iPart) : (cPart + iPart + dPart);
+    if (serpentBite) mod *= threat;
+    if (traitAttackDmgMult !== 1.0) mod *= traitAttackDmgMult;
+    minDamage = Math.max(1, Math.round(mod * (1 - effDelta)));
+    maxDamage = Math.max(minDamage, Math.round(mod * (1 + effDelta)));
   } else if (hero._isHidden) {
-    const raw = Math.max(1, Math.round(constitution * conScale + dexterity * dexScale + intelligence * intScale));
+    let raw = Math.max(1, Math.round(constitution * conScale + dexterity * dexScale + intelligence * intScale));
+    if (traitAttackDmgMult !== 1.0) raw = Math.max(1, Math.round(raw * traitAttackDmgMult));
     minDamage = raw;
     maxDamage = raw;
   }
@@ -433,7 +789,7 @@ function pgComputeHeroStats(slot) {
   // Crit, Mana, Dodge, EHP
   const critStat = isMagic ? intelligence : dexterity;
   const critChance = Math.min(1.0, Math.min(0.40, critStat * 0.004) + gCrit + doc.criticalChance);
-  const critDamage = 2.0 + gCritDmg + doc.criticalDamage;
+  const critDamage = (2.0 + gCritDmg + doc.criticalDamage) * traitCritDmgMult;
   const manaPerTurn = Math.min(60, Math.floor(intelligence / 10) + 10 + gMana + doc.manaRegen);
   const flatDodge = Math.max(0, gDodge + doc.flatDodge);
   const pMit = defense > 0 ? defense / (50 + defense) : 0;
@@ -441,9 +797,14 @@ function pgComputeHeroStats(slot) {
   const physEhp = Math.round(maxHp * (50 + Math.max(0, defense)) / 50);
   const magEhp = Math.round(maxHp * (50 + Math.max(0, magicDefense)) / 50);
 
-  // Active skill check
-  const activeMeta = pgResolveActiveSkill(hero.activeSkill);
-  if (activeMeta.isFallback) fallbacks.push(`Active: ${hero.activeSkill?.name || 'Skill'}`);
+  // Active & passive skill check (playground_skills.js)
+  const activeMeta = pgResolveActiveSkill(hero.activeSkill, hero.id);
+  if (activeMeta.isFallback) {
+    fallbacks.push(activeMeta.fallbackReason || `Active: ${hero.activeSkill?.name || 'Skill'}`);
+  }
+  if (passiveMeta?.fallbackReason) {
+    fallbacks.push(passiveMeta.fallbackReason);
+  }
   if (doc.unscripted.length) fallbacks.push(`Doctrine: ${doc.unscripted.join(', ')}`);
 
   return {
@@ -451,22 +812,64 @@ function pgComputeHeroStats(slot) {
     name: hero.name,
     sprite: hero.sprite,
     isHero: true,
+    isHidden: Boolean(hero._isHidden),
     level, maxLevel, ascRank,
+    trait1: t1, trait2: t2,
     maxHp, constitution, dexterity, intelligence,
     defense, magicDefense, pMit, mMit, physEhp, magEhp,
     minDamage, maxDamage, isMagic,
     critChance, critDamage, flatDodge, manaPerTurn, threat,
+    hitChanceBonus: gHitChanceBonus,
     lifesteal: gLifesteal + doc.lifesteal,
-    healingModifier: 1 + gHealMod + doc.healingModifier,
-    immunityToStatus: Math.min(1, Number(bs.immunityToStatus || 0) + doc.immunityToStatus),
-    armorIgnore: Math.min(1, doc.armorIgnore),
+    healingModifier: (1 + gHealMod + doc.healingModifier) * traitHealMult,
+    immunityToStatus: Math.min(1, Number(bs.immunityToStatus ?? (Number(cf.immunityToStatus || 0) * 0.01)) + gImmunity + doc.immunityToStatus),
+    ignoreImmunityToStatus: Number(cf.ignoreImmunityToStatus || 0),
+    armorIgnore: Math.min(1, doc.armorIgnore + traitArmorIgnore),
+    damageTakenMult,
+    decayPct, decayFlat: gDecayFlat,
+    startShieldPct, loneWolf,
     ragebound: doc.ragebound,
     eyeForAnEye: doc.eyeForAnEye,
     beatTheOdds: doc.beatTheOdds,
     darknessReduction: gDarkRed, regenFlat: gRegen,
     alwaysHits, initiative,
+    nightVision: Boolean(cf.nightVision),
+    healer: Boolean(cf.healer),
+    cleanser: Boolean(cf.cleanser),
+    aimsAtLowestHp: Boolean(cf.aimsAtLowestHp),
+    ignoresThreat: Boolean(cf.ignoresThreat),
+    chaoticTargets: Boolean(cf.chaoticTargets),
+    darknessDamageAmp: gDarkAmp,
+    darknessHealing: Boolean(cf.darknessHealing),
+    counterattack: gCounter,
+    poisonBonus: Number(cf.poisonBonus || 0),
+    bleedDamageDivisor: Number(cf.bleedDamageDivisor || 0),
+    stunChanceOnLowerHp: Number(cf.stunChanceOnLowerHp || 0),
+    gainsVictoryDamage: Boolean(cf.gainsVictoryDamage),
+    attackSpeed: gAttackSpeed,
+    retaliationPhys: gRetalPhys,
+    retaliationMag: gRetalMag,
+    onFireBonusDamage: gOnFireBonus,
+    freezeBonusDamage: gFreezeBonus,
+    bloodflameDamageBonus: gBloodflameBonus,
+    regenerationBonus: gRegenBonus,
+    exaltInspireBonusTurns: gExaltExtraTurns,
+    outgoingDamageMultiplier: gOutgoingMult,
+    extraAttackBonusDamage: gExtraAtkBonus,
+    thornsWhenHitStacks: gThornsWhenHit,
+    dodgeCounterattack, sleepOnCritical, stunAfterAttack, frenzyOnHit, randomDamageRange,
+    fireAndIce, orderlyArmor, oceansPressure, goneWithTheWind,
+    selfPoisonStartTurn, shieldFromDmgPct,
+    aerodynamicGarb, carrionCleaver, deadlyThrowingKnife, eyeOfTheKeeper,
+    handGrenade, hourglassOfRuin, kingInYellow, m1918, robesOfReversal,
+    spellbreaker, springfieldBayonet, yellowSilkRobes,
+    resurrectChances, itemOnTargetHit, itemOnSelfHit,
+    itemEndOfTurn, itemLunaHooks, itemBasicFollowups,
+    scriptedItems,
+    classFlags: cf,
     activeSkill: hero.activeSkill || null,
     activeMeta,
+    passiveMeta,
     pet, petTraits,
     fallbacks
   };
@@ -523,15 +926,16 @@ function pgMitigateDamage(rawDmg, defender, isMagic, armorIgnore = 0) {
 
 function pgHitChance(attacker, defender, isMagic, localDarkness) {
   if (attacker.alwaysHits) return 1.0;
-  if (defender.statuses?.FROZEN || defender.statuses?.ENTANGLE || defender.statuses?.PETRIFY) return 1.0;
+  if (defender.statuses?.FROZEN || defender.statuses?.ENTANGLE || defender.statuses?.PETRIFY || defender.statuses?.SLEEP) return 1.0;
   const stat1 = isMagic ? attacker.intelligence : attacker.dexterity;
   const stat2 = isMagic ? defender.intelligence : defender.dexterity;
   let hit = stat1 / ((stat2 / 5.0) + Math.max(1, stat1));
-  if (localDarkness > 0) {
+  if (localDarkness > 0 && !attacker.nightVision) {
     const dPct = Math.min(100, localDarkness) * 0.01;
     if (attacker.isHero && !defender.isHero) hit -= dPct * hit;
     else if (!attacker.isHero && defender.isHero) hit -= dPct * (hit - 1.0);
   }
+  if (attacker.hitChanceBonus) hit += attacker.hitChanceBonus;
   let dodgeBonus = defender.flatDodge || 0;
   if (defender.statuses?.EVASION) dodgeBonus += 0.25;
   if (defender.statuses?.GREATER_EVASION) dodgeBonus += 0.40;
@@ -539,80 +943,29 @@ function pgHitChance(attacker, defender, isMagic, localDarkness) {
 }
 
 // ----------------------------------------------------------------------------
-// SECTION 3: CURATED STARTER SKILLS (~16 ENDGAME SKILLS + FALLBACK PARSER)
+// SECTION 3: DATA-DRIVEN SKILL RESOLVER (playground_skills.js + ENEMY FALLBACK)
 // ----------------------------------------------------------------------------
 
-const PG_STARTER_SKILLS = {
-  ACTIVE_T10_ABSOLUTE_FORTRESS: {
-    name: 'War Taunt', target: 'all_enemies', mult: 4.5,
-    status: { type: 'TAUNT', turns: 5, chance: 1.0 }
-  },
-  ACTIVE_T10_ANGEL_OF_DEATH: {
-    name: 'Fiery Condemnation', target: 'all_enemies', mult: 3.0,
-    statuses: [{ type: 'SILENCE', turns: 2, chance: 1.0 }, { type: 'ABLAZE', turns: 2, chance: 1.0 }]
-  },
-  ACTIVE_T10_AVATAR_OF_VICTORY: {
-    name: 'Blessing of Victory', target: 'single', mult: 5.0,
-    allyBuff: { type: 'RAGE', turns: 3 }, healPartyPctOfDmg: 0.5
-  },
-  ACTIVE_T10_ARCHBOMINATION: {
-    name: 'Luna Restoration', target: 'all_allies', healMult: 1.5, darknessScale: true,
-    allyBuff: { type: 'ANOINTED', turns: 3 }
-  },
-  ACTIVE_T10_BALGUR: {
-    name: 'Controlled Destruction', target: 'all_enemies', mult: 7.5,
-    followUpSingleMult: 12.5, selfHpCostPct: 0.25
-  },
-  ACTIVE_T10_BEAST_KING: {
-    name: 'Wild Lightning Strikes', target: 'random_enemies', hits: 4, mult: 2.0, repeatChance: 0.5,
-    status: { type: 'STUN', turns: 2, chance: 1.0 }
-  },
-  ACTIVE_T10_ANCIENT_ALCHEMIST: {
-    name: 'Elemental Shot', target: 'random_enemies', hits: 2, mult: 1.5,
-    statuses: [{ type: 'POISON', turns: 2, chance: 0.3 }, { type: 'ABLAZE', turns: 2, chance: 0.3 }]
-  },
-  ACTIVE_T10_ABYSSAL_IDOL: {
-    name: 'Curse VI', target: 'single', mult: 6.0
-  },
-  ACTIVE_RESTORATION_II: {
-    name: 'Restoration II', target: 'all_allies', healMult: 1.3,
-    allyBuff: { type: 'REGENERATION', turns: 3 }
-  },
-  ACTIVE_DECIMATE_III: {
-    name: 'Decimate III', target: 'all_enemies', mult: 4.0,
-    status: { type: 'STUN', turns: 1, chance: 1.0 }
-  },
-  ACTIVE_METEOR_II: {
-    name: 'Meteor II', target: 'all_enemies', mult: 2.3,
-    status: { type: 'ABLAZE', turns: 2, chance: 1.0 }
-  },
-  ACTIVE_CONDEMN_ALL_II: {
-    name: 'Condemn All II', target: 'all_enemies', mult: 2.5,
-    status: { type: 'SILENCE', turns: 2, chance: 1.0 }
-  },
-  ACTIVE_EN_GARDE: {
-    name: 'En Garde', target: 'single', mult: 2.0,
-    selfBuff: { type: 'DEFENSIVE_STANCE', turns: 99 }
-  },
-  ACTIVE_ECLIPSE_IV: {
-    name: 'Eclipse IV', target: 'lowest_hp', mult: 1.5, executePct: 0.25
-  },
-  ACTIVE_BARRAGE_VIII: {
-    name: 'Barrage VIII', target: 'random_enemies', hits: 11, mult: 1.0
-  },
-  ACTIVE_HIDDEN_TEARING_SUNDER: {
-    name: 'Tearing Sunder I', target: 'highest_hp', mult: 1.75, ignoreDef: 1.0,
-    status: { type: 'BLEED', stacks: 100, chance: 1.0 }
+function pgResolveActiveSkill(skill, heroId) {
+  const data = typeof window !== 'undefined' ? window.PG_SKILLS_DATA : null;
+  if (heroId && data?.heroes?.[heroId]?.active) {
+    const a = data.heroes[heroId].active;
+    return {
+      ...a,
+      scripted: a.mode !== 'fallback',
+      isFallback: a.mode === 'fallback'
+    };
   }
-};
-
-function pgResolveActiveSkill(skill) {
   if (!skill || !skill.id) {
     return { scripted: false, isFallback: false, none: true };
   }
-  const hit = PG_STARTER_SKILLS[skill.id];
-  if (hit) {
-    return { ...hit, id: skill.id, scripted: true, isFallback: false };
+  if (data?.activesById?.[skill.id]) {
+    const a = data.activesById[skill.id];
+    return {
+      ...a,
+      scripted: a.mode !== 'fallback',
+      isFallback: a.mode === 'fallback'
+    };
   }
   const desc = String(skill.description || '');
   const mPct = desc.match(/(\d+(?:\.\d+)?)%/);
@@ -622,16 +975,23 @@ function pgResolveActiveSkill(skill) {
   return {
     id: skill.id,
     name: skill.name || skill.id,
-    target: isHeal ? 'all_allies' : (isAoe ? 'all_enemies' : 'single'),
+    mode: 'fallback',
+    target: isHeal ? 'all_allies' : (isAoe ? 'aoe_enemies' : 'single'),
+    hits: 1,
     mult: isHeal ? 0 : mult,
     healMult: isHeal ? mult : 0,
+    isHeal,
+    statuses: [],
+    selfBuffs: [],
+    allyBuffs: [],
+    followUp: [],
     scripted: false,
     isFallback: true
   };
 }
 
 // ----------------------------------------------------------------------------
-// SECTION 4: DETERMINISTIC COMBAT SIMULATOR ENGINE
+// SECTION 4: DETERMINISTIC COMBAT SIMULATOR ENGINE (FULL TOXICOLOGY + PASSIVES)
 // ----------------------------------------------------------------------------
 
 function pgCreateRng(seed) {
@@ -644,45 +1004,322 @@ function pgCreateRng(seed) {
   };
 }
 
-function pgApplyStatus(target, spec, causeUnit, rng, log, recordLog) {
-  if (!target.alive) return;
-  if (spec.chance !== undefined && rng() > spec.chance) return;
-  const imm = target.immunityToStatus || 0;
-  const negative = !['REGENERATION', 'DEFENSIVE_STANCE', 'RAGE', 'FRENZY', 'ANOINTED', 'EVASION', 'GREATER_EVASION'].includes(spec.type);
-  if (negative && imm > 0 && rng() < imm) return;
-  if (spec.type === 'BLEED') {
-    const prev = target.statuses.BLEED?.stacks || 0;
-    target.statuses.BLEED = { stacks: prev + (spec.stacks || 10) };
-    if (recordLog) log.push({ cls: 'pg-log-status', text: `  ↳ ${target.label} gains ${spec.stacks || 10} Bleed (total ${target.statuses.BLEED.stacks}).` });
-    return;
-  }
-  target.statuses[spec.type] = { turns: spec.turns || 2, cause: causeUnit };
-  if (recordLog) log.push({ cls: 'pg-log-status', text: `  ↳ ${target.label} afflicted with ${spec.type} (${spec.turns || 2}t).` });
+function pgHasNegativeStatus(unit) {
+  return Object.keys(unit.statuses || {}).some(k => pgIsStatusNegative(k));
 }
 
-function pgPickTarget(attacker, candidates, mode, rng) {
-  const alive = candidates.filter(u => u.alive);
-  if (!alive.length) return null;
-  if (mode === 'lowest_hp') return alive.reduce((a, b) => (a.hp < b.hp ? a : b));
-  if (mode === 'highest_hp') return alive.reduce((a, b) => (a.hp > b.hp ? a : b));
-  if (mode === 'random') return alive[Math.floor(rng() * alive.length)];
-  // Taunt override
-  const taunt = attacker.statuses?.TAUNT;
-  if (taunt && taunt.cause && taunt.cause.alive && alive.includes(taunt.cause)) return taunt.cause;
-  // Threat-weighted selection (Area.pickWeightedTarget)
+function pgClearNegativeStatuses(unit, ctx) {
+  const negs = Object.keys(unit.statuses || {}).filter(k => pgIsStatusNegative(k) && k !== 'STUN_NOT_CLEANSABLE');
+  if (!negs.length) return 0;
+  for (const k of negs) delete unit.statuses[k];
+  if (ctx.recordLog) {
+    ctx.log.push({ cls: 'pg-log-heal', text: `  ✦ Cleansed ${negs.map(pgStatusLabel).join(', ')} from ${unit.label}.` });
+  }
+  return negs.length;
+}
+
+function pgClearPositiveStatuses(unit, ctx) {
+  const pos = Object.keys(unit.statuses || {}).filter(k => !pgIsStatusNegative(k));
+  if (!pos.length) return 0;
+  for (const k of pos) delete unit.statuses[k];
+  if (ctx.recordLog) {
+    ctx.log.push({ cls: 'pg-log-status', text: `  ✦ Stripped ${pos.map(pgStatusLabel).join(', ')} from ${unit.label}.` });
+  }
+  return pos.length;
+}
+
+function pgApplyStatus(target, spec, causeUnit, ctx, reasonTag) {
+  if (!target || !target.alive || !spec) return false;
+  const id = spec.id || spec.type;
+  if (!id) return false;
+  const { rng, log, recordLog } = ctx;
+  const chance = spec.chance !== undefined ? Number(spec.chance) : 1.0;
+  if (chance < 1.0 && rng() > chance) return false;
+
+  const isNeg = pgIsStatusNegative(id);
+  const ignImm = causeUnit ? (Number(causeUnit.ignoreImmunityToStatus || 0) * 0.01) : 0;
+  const effImm = Math.max(0, (target.immunityToStatus || 0) - ignImm);
+  if (isNeg && effImm > 0 && rng() < effImm) {
+    if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${target.label} resists ${pgStatusLabel(id)}.` });
+    return false;
+  }
+
+  if (!target.appliedStatuses) target.appliedStatuses = {};
+  const tag = reasonTag ? ` [${reasonTag}]` : '';
+  const isStack = pgIsStatusStackable(id);
+
+  if (isStack) {
+    const addStacks = Math.max(1, Math.round(Number(spec.stacks ?? spec.turns ?? 1)));
+    const prev = target.statuses[id]?.stacks || 0;
+    target.statuses[id] = { stacks: prev + addStacks, cause: causeUnit || target.statuses[id]?.cause || null };
+    target.appliedStatuses[id] = (target.appliedStatuses[id] || 0) + addStacks;
+    if (recordLog) {
+      log.push({ cls: 'pg-log-status', text: `  ↳ ${target.label} gains +${addStacks} ${pgStatusLabel(id)} (total ${target.statuses[id].stacks})${tag}.` });
+    }
+    if (isNeg && target.robesOfReversal && !spec._reflected) {
+      const foes = (target.side === 'hero' ? ctx.enemies : ctx.heroes).filter(f => f.alive);
+      for (const foe of foes) pgApplyStatus(foe, { ...spec, chance: 1.0, _reflected: true }, target, ctx, 'Robes of Reversal');
+    }
+    return true;
+  }
+
+  let turns = Math.max(1, Math.round(Number(spec.turns ?? 2)));
+  if ((id === 'EXALT' || id === 'INSPIRE') && causeUnit?.exaltInspireBonusTurns) {
+    turns += causeUnit.exaltInspireBonusTurns;
+  }
+  const prevTurns = target.statuses[id]?.turns || 0;
+  const nextTurns = (id === 'DEFENSIVE_STANCE' || id === 'FALSE_LIFE') ? 999 : Math.max(prevTurns, turns);
+  target.statuses[id] = {
+    turns: nextTurns,
+    originalDuration: turns,
+    regenPct: spec.regenPct || target.statuses[id]?.regenPct || 0,
+    cause: causeUnit || target.statuses[id]?.cause || null
+  };
+  target.appliedStatuses[id] = (target.appliedStatuses[id] || 0) + 1;
+  if (recordLog) {
+    const durTxt = nextTurns >= 900 ? 'until hit' : `${nextTurns}t`;
+    log.push({ cls: 'pg-log-status', text: `  ↳ ${target.label} gains ${pgStatusLabel(id)} (${durTxt})${tag}.` });
+  }
+  if (isNeg && target.robesOfReversal && !spec._reflected) {
+    const foes = (target.side === 'hero' ? ctx.enemies : ctx.heroes).filter(f => f.alive);
+    for (const foe of foes) pgApplyStatus(foe, { ...spec, chance: 1.0, _reflected: true }, target, ctx, 'Robes of Reversal');
+  }
+  return true;
+}
+
+function pgPickWeighted(candidates, rng) {
   let total = 0;
-  for (const u of alive) total += Math.max(1, u.threat);
+  for (const u of candidates) total += Math.max(1, u.threat);
   let r = rng() * total;
-  for (const u of alive) {
+  for (const u of candidates) {
     r -= Math.max(1, u.threat);
     if (r <= 0) return u;
   }
-  return alive[alive.length - 1];
+  return candidates[candidates.length - 1];
 }
 
-function pgDealHit(attacker, defender, mult, isMagic, opts, ctx) {
-  if (!defender.alive || !attacker.alive) return 0;
+function pgPickSingleEnemy(attacker, candidates, mode, rng) {
+  const alive = candidates.filter(u => u.alive);
+  if (!alive.length) return null;
+  if (mode === 'lowest_hp' || mode === 'lowest_hp_enemy') return alive.reduce((a, b) => (a.hp < b.hp ? a : b));
+  if (mode === 'lowest_relative_enemy') return alive.reduce((a, b) => ((a.hp / a.maxHp) < (b.hp / b.maxHp) ? a : b));
+  if (mode === 'highest_hp' || mode === 'highest_hp_enemy') return alive.reduce((a, b) => (a.hp > b.hp ? a : b));
+  if (mode === 'random' || mode === 'random_enemy' || mode === 'unweighted_enemy') return alive[Math.floor(rng() * alive.length)];
+  // Taunt override
+  const taunt = attacker.statuses?.TAUNT;
+  if (taunt && taunt.cause && taunt.cause.alive && alive.includes(taunt.cause)) return taunt.cause;
+  // HIT mark priority
+  const marked = alive.filter(u => u.statuses?.HIT);
+  if (marked.length) return pgPickWeighted(marked, rng);
+  if (attacker.aimsAtLowestHp) return alive.reduce((a, b) => (a.hp < b.hp ? a : b));
+  if (attacker.ignoresThreat) return alive[Math.floor(rng() * alive.length)];
+  return pgPickWeighted(alive, rng);
+}
+
+function pgSelectTargets(attacker, allies, foes, mode, hits, rng, sameTargets) {
+  const isMad = Boolean(attacker.statuses?.MADNESS);
+  const effectiveFoes = (isMad ? allies : foes).filter(u => u.alive);
+  const effectiveAllies = (isMad ? foes : allies).filter(u => u.alive);
+  const poolNoSelf = [...allies, ...foes].filter(u => u.alive && u !== attacker);
+
+  if (mode === 'same_targets' && Array.isArray(sameTargets)) return sameTargets.filter(u => u.alive);
+  if (mode === 'self') return attacker.alive ? [attacker] : [];
+  if (mode === 'all_allies') return effectiveAllies;
+  if (mode === 'lowest_hp_ally') {
+    if (!effectiveAllies.length) return [];
+    return [effectiveAllies.reduce((a, b) => ((a.hp / a.maxHp) < (b.hp / b.maxHp) ? a : b))];
+  }
+  if (mode === 'aoe_enemies' || mode === 'all_enemies') return effectiveFoes;
+  if (mode === 'all_except_self') return poolNoSelf;
+  if (mode === 'random_except_self') return poolNoSelf.length ? [poolNoSelf[Math.floor(rng() * poolNoSelf.length)]] : [];
+  if (mode === 'two_distinct_enemies' || mode === 'four_distinct_enemies') {
+    const n = mode === 'four_distinct_enemies' ? 4 : 2;
+    const copy = effectiveFoes.slice();
+    const out = [];
+    while (copy.length && out.length < n) {
+      const idx = Math.floor(rng() * copy.length);
+      out.push(copy.splice(idx, 1)[0]);
+    }
+    return out;
+  }
+  if (mode === 'two_lowest_absolute_enemies') {
+    return effectiveFoes.slice().sort((a, b) => a.hp - b.hp).slice(0, 2);
+  }
+  if (mode === 'random_n') {
+    const n = Math.max(1, Number(hits || 2));
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      if (!effectiveFoes.length) break;
+      out.push(effectiveFoes[Math.floor(rng() * effectiveFoes.length)]);
+    }
+    return out;
+  }
+  if (mode === 'lowest_hp_enemy' || mode === 'lowest_hp' || mode === 'lowest_relative_enemy' || mode === 'highest_hp_enemy' || mode === 'highest_hp' || mode === 'random_enemy' || mode === 'unweighted_enemy' || mode === 'random') {
+    const out = [];
+    const n = Math.max(1, Number(hits || 1));
+    for (let k = 0; k < n; k++) {
+      const t = pgPickSingleEnemy(attacker, effectiveFoes, mode, rng);
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  // default single threat-weighted target (repeats for hits > 1)
+  const out = [];
+  const n = Math.max(1, Number(hits || 1));
+  for (let k = 0; k < n; k++) {
+    const t = pgPickSingleEnemy(attacker, effectiveFoes, 'threat', rng);
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+function pgRollDamage(attacker) {
+  let baseRoll = attacker.minDamage + (attacker.rng ? attacker.rng() : Math.random()) * (attacker.maxDamage - attacker.minDamage);
+  return baseRoll;
+}
+
+function pgHandleUnitDeath(victim, killer, allies, foes, ctx) {
+  if (victim.alive) return;
+  const { log, recordLog } = ctx;
+  // Amulet of Resurrection (10b L2030: 40% revive at 100% HP, clear negative statuses)
+  if (victim.resurrectChances && victim.resurrectChances.length) {
+    for (const rc of victim.resurrectChances) {
+      if (ctx.rng() < rc.chance) {
+        victim.alive = true;
+        victim.hp = victim.maxHp;
+        pgClearNegativeStatuses(victim, ctx);
+        if (recordLog) log.push({ cls: 'pg-log-heal', text: `  ✦ ${victim.label} is resurrected by ${rc.name} (${victim.hp}/${victim.maxHp} HP)!` });
+        return;
+      }
+    }
+  }
+  // HiddenLesserPhoenix self-revive (Bizarre Genealogy)
+  if (victim.passiveMeta?.reviveMaxCount && (victim.reviveCount || 0) < victim.passiveMeta.reviveMaxCount) {
+    if (ctx.rng() < (victim.passiveMeta.reviveChance || 0.25)) {
+      victim.reviveCount = (victim.reviveCount || 0) + 1;
+      victim.alive = true;
+      victim.hp = Math.max(1, Math.round(victim.maxHp * 0.5));
+      if (recordLog) log.push({ cls: 'pg-log-heal', text: `  ✦ ${victim.label} rises from the ashes (${victim.reviveCount}/${victim.passiveMeta.reviveMaxCount})!` });
+      return;
+    }
+  }
+  if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${victim.label} falls!` });
+
+  // HandGrenade on death (09c L871: 5x phys AoE + Ablaze 3t)
+  const victimFoes = victim.side === 'hero' ? ctx.enemies : ctx.heroes;
+  if (victim.handGrenade) {
+    if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${victim.label}'s Hand Grenade explodes!` });
+    for (const f of victimFoes.filter(u => u.alive)) {
+      pgDealHit(victim, f, 5.0, false, { label: 'Hand Grenade', guaranteedHit: true, skipPassiveOnHit: true, skipCounter: true }, ctx, true);
+      if (f.alive) pgApplyStatus(f, { id: 'ABLAZE', turns: 3, chance: 1.0 }, victim, ctx, 'Hand Grenade');
+    }
+  }
+
+  // Log curse triggers on death (cannot spawn full minion entity in MVP)
+  const curseIds = ['DRACONIC_CURSE', 'ABHORRENT_CURSE', 'OMINOUS_CURSE', 'GREATER_CURSE', 'CURSE', 'LESSER_CURSE', 'SINISTER_CURSE'];
+  for (const cid of curseIds) {
+    if (victim.statuses?.[cid] && recordLog) {
+      log.push({ cls: 'pg-log-status', text: `  ↳ ${pgStatusLabel(cid)} triggers on ${victim.label}'s death (summon omitted in sim).` });
+    }
+  }
+
+  // Own death burst (e.g., AncientAlchemist)
+  const killerAllies = killer ? (killer.side === 'hero' ? ctx.heroes : ctx.enemies) : [];
+  if (victim.passiveMeta?.ownDeathBurst && victim.passiveMeta?.deathBurstMultiplier) {
+    if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${victim.label}'s death burst triggers!` });
+    for (const f of victimFoes.filter(u => u.alive)) {
+      pgDealHit(victim, f, victim.passiveMeta.deathBurstMultiplier, true, { label: 'Death Burst', guaranteedHit: true, skipPassiveOnHit: true, skipCounter: true }, ctx, true);
+    }
+  }
+
+  // Any-death burst chance (e.g., EldritchPhilosopher)
+  for (const u of [...ctx.heroes, ...ctx.enemies].filter(x => x.alive && x !== victim && x.passiveMeta?.anyDeathBurstChance)) {
+    if (ctx.rng() < u.passiveMeta.anyDeathBurstChance) {
+      const uFoes = u.side === 'hero' ? ctx.enemies : ctx.heroes;
+      const t = pgPickSingleEnemy(u, uFoes, 'random', ctx.rng);
+      if (t) {
+        if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${u.label}'s Death Burst strikes ${t.label}!` });
+        pgDealHit(u, t, 1.0, u.isMagic, { label: 'Volatile Burst', skipCounter: true }, ctx);
+      }
+    }
+  }
+
+  if (killer && killer.alive && killer.passiveMeta && !ctx.inKillProc) {
+    ctx.inKillProc = true;
+    try {
+      if (killer.passiveMeta.deathEvasionToAlly && killer.passiveMeta.deathEvasionTurns) {
+        const injured = killerAllies.filter(a => a.alive && a !== killer).sort((a, b) => a.hp - b.hp)[0] || killer;
+        pgApplyStatus(injured, { id: 'EVASION', turns: killer.passiveMeta.deathEvasionTurns, chance: 1.0 }, killer, ctx, killer.passiveMeta.name);
+      }
+      if (killer.passiveMeta.attacksOnEnemyDeath && killer.alive) {
+        const nextFoe = pgPickSingleEnemy(killer, victim.side === 'hero' ? ctx.heroes : ctx.enemies, 'threat', ctx.rng);
+        if (nextFoe) {
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${killer.label} gains a bonus attack on kill!` });
+          pgDealHit(killer, nextFoe, 1.0, killer.isMagic, { label: 'Kill Strike', skipCounter: true }, ctx);
+        }
+      }
+    } finally {
+      ctx.inKillProc = false;
+    }
+  }
+
+  // On ally death trigger (e.g., ElDiablo)
+  const victimAllies = victim.side === 'hero' ? ctx.heroes : ctx.enemies;
+  for (const a of victimAllies.filter(x => x.alive && x !== victim && x.passiveMeta?.attacksOnAllyDeath)) {
+    const f = pgPickSingleEnemy(a, victimFoes, 'threat', ctx.rng);
+    if (f) {
+      if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${a.label} avenges ${victim.label}!` });
+      pgDealHit(a, f, 1.0, a.isMagic, { label: 'Avenging Strike', skipCounter: true }, ctx);
+    }
+  }
+}
+
+function pgApplyOnHitPassives(attacker, defender, dmgDealt, opts, ctx) {
+  if (!attacker.alive || !defender) return;
+  const p = attacker.passiveMeta;
+  const rank = attacker.ascRank || 0;
+
+  // Structured getPassiveHitEffects() & onTargetHit (e.g. DaturaHierophant's 4x 35% independent rolls!)
+  if (p?.onHitStatuses && p.onHitStatuses.length && defender.alive) {
+    for (const st of p.onHitStatuses) {
+      pgApplyStatus(defender, st, attacker, ctx, p.name);
+    }
+  }
+
+  // Rank-scaled Hidden passive on-hit hooks
+  if (p?.hook === 'hidden_ghost_knight_stun' && defender.alive) {
+    pgApplyStatus(defender, { id: 'STUN', turns: (p.hookParams?.stunBase || 2) + rank * (p.hookParams?.stunPerRank || 1), chance: 1.0 }, attacker, ctx, p.name);
+  } else if (p?.hook === 'hidden_royal_taunt' && defender.alive) {
+    pgApplyStatus(defender, { id: 'TAUNT', turns: (p.hookParams?.tauntBase || 1) + rank * (p.hookParams?.tauntPerRank || 1), chance: 1.0 }, attacker, ctx, p.name);
+  } else if (p?.hook === 'hidden_desert_archer_stun' && defender.alive) {
+    const ch = (p.hookParams?.chanceBase || 0.1) + rank * (p.hookParams?.chancePerRank || 0.05);
+    pgApplyStatus(defender, { id: 'STUN', turns: p.hookParams?.turns || 1, chance: ch }, attacker, ctx, p.name);
+  } else if (p?.hook === 'hidden_snake_poisoning_fang' && defender.alive) {
+    const hp = p.hookParams || {};
+    const pCh = Math.min(1.0, (hp.poisonChanceBase || 0.5) + rank * (hp.poisonChancePerRank || 0.1));
+    const bCh = (hp.bleedChanceBase || 0.175) + rank * (hp.bleedChancePerRank || 0.025);
+    const bStacks = (hp.bleedBase || 1) + rank * (hp.bleedPerRank || 25) + Math.floor(ctx.rng() * (hp.bleedRandMax || 130));
+    pgApplyStatus(defender, { id: 'POISON', turns: hp.poisonTurns || 1, chance: pCh }, attacker, ctx, p.name);
+    pgApplyStatus(defender, { id: 'BLEED', stacks: bStacks, chance: bCh }, attacker, ctx, p.name);
+  }
+
+  // bleedDamageDivisor (e.g., ScarletEngraver)
+  const bDiv = opts.bleedDamageDivisor || attacker.bleedDamageDivisor || 0;
+  if (bDiv > 0 && dmgDealt > 0 && defender.alive) {
+    const stacks = Math.max(1, Math.round(dmgDealt / bDiv));
+    pgApplyStatus(defender, { id: 'BLEED', stacks, chance: 1.0 }, attacker, ctx, 'Bleed');
+  }
+
+  // stunChanceOnLowerHp (e.g., BlackRegent / BlackTyrant / DreadRegent)
+  if (attacker.stunChanceOnLowerHp > 0 && defender.alive && defender.hp < attacker.hp) {
+    pgApplyStatus(defender, { id: 'STUN', turns: 1, chance: attacker.stunChanceOnLowerHp }, attacker, ctx, 'Crushing Presence');
+  }
+}
+
+function pgDealHit(attacker, defender, mult, isMagic, opts, ctx, allowDeadAttacker = false) {
+  if (!defender || !defender.alive || (!attacker.alive && !allowDeadAttacker)) return 0;
   const { rng, log, recordLog, localDarkness } = ctx;
+
   // Decoy pet check (when enemy attacks hero)
   if (!attacker.isHero && defender.isHero && defender.petTraits) {
     const decoy = defender.petTraits.find(t => t.id === 'DECOY');
@@ -691,16 +1328,50 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx) {
       return 0;
     }
   }
+
   const hitProb = pgHitChance(attacker, defender, isMagic, localDarkness);
   if (!opts.guaranteedHit && rng() > hitProb) {
     if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${defender.label} dodges ${attacker.label} (${Math.round((1 - hitProb) * 100)}% dodge).` });
+    if (opts.applyEffectOnDodge && opts.dodgeStatuses) {
+      for (const st of opts.dodgeStatuses) pgApplyStatus(defender, st, attacker, ctx, opts.label);
+    }
+    // On-dodge gear triggers (AerodynamicGarb, LuckyCape, DeepwalkerBoots, DeepwalkerCape)
+    if (defender.aerodynamicGarb && !defender.statuses?.SLEEP) {
+      defender.dodgeCount = Math.min(10, (defender.dodgeCount || 0) + 1);
+    }
+    if (!opts.skipCounter && defender.alive && attacker.alive && !defender.statuses?.SLEEP) {
+      if (defender.aerodynamicGarb) {
+        if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${defender.label} [Aerodynamic Garb] parries ${attacker.label}!` });
+        pgDealHit(defender, attacker, 2.0, defender.isMagic, { label: 'Parry', skipCounter: true, isExtraAttack: true }, ctx);
+      }
+      if (defender.dodgeCounterattack && attacker.alive && defender.alive) {
+        if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${defender.label} [Lucky Cape] counters on dodge!` });
+        pgDealHit(defender, attacker, 1.0, defender.isMagic, { label: 'Dodge Counter', skipCounter: true, isExtraAttack: true }, ctx);
+      }
+      if (defender.itemLunaHooks && attacker.alive && defender.alive) {
+        for (const lh of defender.itemLunaHooks) {
+          if (lh.onDodgeStrike && attacker.alive && defender.alive && rng() < lh.onDodgeStrike.chance) {
+            if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${defender.label} [${lh.name}] parries ${attacker.label}!` });
+            pgDealHit(defender, attacker, lh.onDodgeStrike.mult || 1.0, defender.isMagic, { label: lh.name, skipCounter: true, isExtraAttack: true }, ctx);
+          }
+        }
+      }
+    }
     return 0;
   }
+
+  // Damage negation buffs
   if (defender.statuses?.DEFENSIVE_STANCE) {
     delete defender.statuses.DEFENSIVE_STANCE;
     if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${defender.label}'s Defensive Stance negates the hit!` });
     return 0;
   }
+  if (defender.statuses?.FALSE_LIFE) {
+    delete defender.statuses.FALSE_LIFE;
+    if (recordLog) log.push({ cls: 'pg-log-dodge', text: `  ↳ ${defender.label}'s False Life negates the hit!` });
+    return 0;
+  }
+
   let baseRoll = attacker.minDamage + rng() * (attacker.maxDamage - attacker.minDamage);
   if (attacker.beatTheOdds) {
     baseRoll = Math.max(
@@ -710,24 +1381,81 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx) {
     );
   }
   let raw = baseRoll * mult;
-  // Outgoing damage modifiers (Toxicology + Doctrine)
+
+  // Outgoing damage modifiers (all verified Toxicology + Doctrine + class passives)
   if (attacker.statuses?.POISON) raw *= 0.80;
   if (attacker.statuses?.ENTANGLE) raw *= 0.80;
+  if (attacker.statuses?.TIRED) raw *= 0.50;
   if (attacker.statuses?.FRENZY || attacker.statuses?.RAGE) raw *= 1.30;
-  if (attacker.statuses?.ANOINTED) raw *= 1.25;
+  if (attacker.statuses?.ANOINTED || attacker.statuses?.INSPIRE || attacker.statuses?.EXALT) raw *= 1.25;
+  if (attacker.statuses?.BLOODLUST) raw *= 1.70;
+  if (attacker.statuses?.DELIRIUM || attacker.statuses?.SKELETON_KEY) raw *= 2.00;
   if (attacker.ragebound) raw *= 1.35;
   if (attacker.eyeForAnEye && attacker.hp <= attacker.maxHp * 0.5) raw *= 1.50;
+  // Verified Java fix (11 L592): darknessDamageAmplification is already fractional per 1 darkness
+  if (attacker.darknessDamageAmp > 0 && localDarkness > 0) {
+    raw *= (1 + localDarkness * attacker.darknessDamageAmp);
+  }
+  if (attacker.passiveMeta?.darknessDamageScaleMax && localDarkness > 0) {
+    raw *= (1 + Math.min(attacker.passiveMeta.darknessDamageScaleMax, localDarkness) * 0.01);
+  }
+  if (attacker.poisonBonus > 0 && defender.statuses?.POISON) {
+    raw *= (1 + attacker.poisonBonus);
+  }
+  // LONE_WOLF (11 L544): +5% dmg per unoccupied or fallen ally slot out of 4
+  if (attacker.loneWolf && attacker.side === 'hero') {
+    const livingOtherAllies = (ctx.heroes || []).filter(h => h !== attacker && h.alive).length;
+    const emptyOrFallen = Math.max(0, 3 - livingOtherAllies);
+    raw *= (1 + emptyOrFallen * 0.05);
+  }
+  // Gear outgoing multipliers
+  if (attacker.outgoingDamageMultiplier && attacker.outgoingDamageMultiplier !== 1.0) raw *= attacker.outgoingDamageMultiplier;
+  if (attacker.oceansPressure && attacker.constitution < 350) raw *= 0.5;
+  if (attacker.randomDamageRange) raw *= (rng() * 2.0);
+  if (attacker.aerodynamicGarb && (attacker.dodgeCount || 0) > 0) raw *= (1 + Math.min(10, attacker.dodgeCount) * 0.1);
+  if (attacker.hourglassOfRuin && ctx.actedThisTurn) {
+    let otherActed = 0;
+    for (const u of ctx.actedThisTurn) if (u !== attacker) otherActed++;
+    raw *= (1 + otherActed * 0.25);
+  }
+  if (attacker.itemLunaHooks) {
+    for (const lh of attacker.itemLunaHooks) {
+      if (lh.damageMultIfStatus && defender.statuses?.[lh.damageMultIfStatus.status]) {
+        raw *= lh.damageMultIfStatus.mult;
+      }
+    }
+  }
+  // Extra attack flat bonus (WarCloak)
+  if (opts.isExtraAttack && attacker.extraAttackBonusDamage > 0) {
+    raw += attacker.extraAttackBonusDamage;
+  }
+
   // Crit roll
   const isCrit = rng() < attacker.critChance;
-  if (isCrit) raw *= attacker.critDamage;
+  if (isCrit) raw *= (attacker.critDamage * (opts.critMult || 1.0));
+
   // Defense mitigation
   const totalIgnore = Math.min(1, (opts.ignoreDef || 0) + (attacker.armorIgnore || 0));
   let dmg = pgMitigateDamage(raw, defender, isMagic, totalIgnore);
+
   // Incoming damage modifiers
+  if (defender.statuses?.EXALT) dmg = Math.round(dmg * 0.75);
   if (defender.statuses?.RAGE) dmg = Math.round(dmg * 1.30);
   if (defender.statuses?.PETRIFY) dmg = Math.round(dmg * 1.15);
+  if (defender.statuses?.SINISTER_CURSE) dmg = Math.round(dmg * 1.50);
   if (defender.ragebound) dmg = Math.round(dmg * 1.35);
+  if (defender.damageTakenMult && defender.damageTakenMult !== 1.0) dmg = Math.round(dmg * defender.damageTakenMult);
+  // CarrionCleaver flat bonus damage = target bleed stacks (11 L829)
+  if (attacker.carrionCleaver && defender.statuses?.BLEED?.stacks > 0) {
+    dmg += defender.statuses.BLEED.stacks;
+  }
   dmg = Math.max(1, dmg);
+
+  // Wake SLEEP on hit
+  if (defender.statuses?.SLEEP) {
+    delete defender.statuses.SLEEP;
+    if (recordLog) log.push({ cls: 'pg-log-status', text: `  ↳ ${defender.label} wakes up from the hit!` });
+  }
 
   // Shield absorption
   let absorbed = 0;
@@ -736,11 +1464,13 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx) {
     defender.shield -= absorbed;
     dmg -= absorbed;
   }
+  const totalDmg = dmg + absorbed;
   defender.hp = Math.max(0, defender.hp - dmg);
-  attacker.dmgDealt += dmg + absorbed;
+  attacker.dmgDealt += totalDmg;
   defender.dmgTaken += dmg;
 
-  if (attacker.lifesteal > 0 && dmg > 0) {
+  // Lifesteal
+  if (attacker.lifesteal > 0 && dmg > 0 && attacker.alive && !attacker.statuses?.BLOODFLAME) {
     const ls = Math.round(dmg * attacker.lifesteal);
     if (ls > 0) {
       const actual = Math.min(attacker.maxHp - attacker.hp, ls);
@@ -748,24 +1478,450 @@ function pgDealHit(attacker, defender, mult, isMagic, opts, ctx) {
       attacker.healingDone += actual;
     }
   }
+  // Ophidian weapons: shield +25% damage dealt (11 L1178-1180)
+  if (attacker.shieldFromDmgPct > 0 && totalDmg > 0 && attacker.alive) {
+    const addSh = Math.round(totalDmg * attacker.shieldFromDmgPct);
+    if (addSh > 0) attacker.shield += addSh;
+  }
+
   if (recordLog) {
     const tag = opts.label ? `[${opts.label}] ` : '';
     const critTxt = isCrit ? ' CRIT!' : '';
     const shTxt = absorbed > 0 ? ` (${absorbed} shielded)` : '';
+    const lineCls = isCrit ? 'pg-log-crit' : (opts.isAoe ? 'pg-log-aoe' : '');
     log.push({
-      cls: isCrit ? 'pg-log-crit' : '',
+      cls: lineCls,
       text: `  • ${attacker.label} ${tag}hits ${defender.label} for ${dmg}${shTxt}${critTxt} (${defender.hp}/${defender.maxHp} HP)`
     });
   }
-  if (opts.executePct && defender.alive && defender.hp > 0 && (defender.hp / defender.maxHp) <= opts.executePct) {
-    defender.hp = 0;
-    if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${attacker.label} executes ${defender.label}!` });
+
+  // THORNS backlash on attacker (1% of damage dealt per stack, ignoring defense)
+  if (!opts.skipThorns && attacker.alive && attacker.statuses?.THORNS?.stacks > 0 && totalDmg > 0) {
+    const tStacks = attacker.statuses.THORNS.stacks;
+    const tDmg = Math.max(1, Math.round(totalDmg * tStacks * 0.01));
+    attacker.hp = Math.max(0, attacker.hp - tDmg);
+    attacker.dmgTaken += tDmg;
+    if (recordLog) {
+      log.push({ cls: 'pg-log-status', text: `  ↳ ${attacker.label} takes ${tDmg} Thorns self-damage (${tStacks} stacks) (${attacker.hp}/${attacker.maxHp} HP).` });
+    }
+    if (attacker.hp <= 0) {
+      attacker.alive = false;
+      pgHandleUnitDeath(attacker, defender, ctx.heroes, ctx.enemies, ctx);
+    }
   }
+
+  // Execute threshold
+  if (opts.executePct && defender.alive && defender.hp > 0) {
+    const ratio = defender.hp / defender.maxHp;
+    const hitExec = opts.inclusiveExecute ? (ratio <= opts.executePct) : (ratio < opts.executePct);
+    if (hitExec) {
+      defender.hp = 0;
+      if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${attacker.label} executes ${defender.label}!` });
+    }
+  }
+
+  const prevBleedStacks = defender.statuses?.BLEED?.stacks || 0;
   if (defender.hp <= 0) {
     defender.alive = false;
-    if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${defender.label} falls!` });
+    // CarrionCleaver: spread bleed stacks on kill (11 L1355-1380)
+    if (attacker.carrionCleaver && prevBleedStacks > 0) {
+      const otherFoes = (defender.side === 'enemy' ? ctx.enemies : ctx.heroes).filter(f => f.alive && f !== defender);
+      if (otherFoes.length) {
+        const dst = otherFoes[Math.floor(rng() * otherFoes.length)];
+        pgApplyStatus(dst, { id: 'BLEED', stacks: prevBleedStacks, chance: 1.0 }, attacker, ctx, 'Carrion Cleaver');
+      }
+    }
+    pgHandleUnitDeath(defender, attacker, ctx.heroes, ctx.enemies, ctx);
+  } else {
+    // Passive on-hit effects
+    if (!opts.skipPassiveOnHit && attacker.alive) {
+      pgApplyOnHitPassives(attacker, defender, totalDmg, opts, ctx);
+    }
+    // Item on-hit effects (onTargetHit, LunaCombatItem.onHit, Carcosa, self-hit costs)
+    if (attacker.alive && !opts.skipItemOnHit) {
+      if (attacker.itemOnTargetHit && attacker.itemOnTargetHit.length) {
+        for (const st of attacker.itemOnTargetHit) {
+          if (!defender.alive) break;
+          const spec = st.turnsMin !== undefined
+            ? { id: st.id, turns: st.turnsMin + Math.floor(rng() * (st.turnsMax - st.turnsMin + 1)), chance: st.chance }
+            : st;
+          pgApplyStatus(defender, spec, attacker, ctx, st._src);
+        }
+      }
+      if (attacker.frenzyOnHit) {
+        pgApplyStatus(attacker, { id: 'FRENZY', turns: 3, chance: 1.0 }, attacker, ctx, 'Serpent Wraps');
+      }
+      if (attacker.sleepOnCritical && isCrit) {
+        pgApplyStatus(attacker, { id: 'SLEEP', turns: 10, chance: 1.0 }, attacker, ctx, 'Sleep on Crit');
+      }
+      if (attacker.stunAfterAttack) {
+        pgApplyStatus(attacker, { id: 'STUN', turns: 1, chance: 1.0 }, attacker, ctx, 'Serpent Fleece');
+      }
+      if (attacker.goneWithTheWind) {
+        if (rng() < 0.5) pgApplyStatus(attacker, { id: 'EVASION', turns: 1, chance: 1.0 }, attacker, ctx, 'Gone With The Wind');
+        if (isCrit && rng() < 0.5) pgApplyStatus(attacker, { id: 'GREATER_EVASION', turns: 1, chance: 1.0 }, attacker, ctx, 'Gone With The Wind');
+      }
+      if (attacker.deadlyThrowingKnife && defender.alive) {
+        pgApplyStatus(defender, { id: 'HIT', turns: 3, chance: 1.0 }, attacker, ctx, 'Deadly Throwing Knife');
+      }
+      if (attacker.carrionCleaver && totalDmg >= 3 && defender.alive) {
+        pgApplyStatus(defender, { id: 'BLEED', stacks: Math.floor(totalDmg / 3), chance: 1.0 }, attacker, ctx, 'Carrion Cleaver');
+      }
+      if (attacker.spellbreaker && !opts.isFollowup && defender.alive) {
+        const stripped = pgClearPositiveStatuses(defender, ctx);
+        if (stripped > 0) {
+          pgDealHit(attacker, defender, stripped * 0.75, true, { label: 'Spellbreaker', skipCounter: true, isFollowup: true, skipItemOnHit: true }, ctx);
+        }
+      }
+      if (attacker.itemLunaHooks && attacker.itemLunaHooks.length) {
+        for (const lh of attacker.itemLunaHooks) {
+          if (lh.onHit) {
+            for (const st of lh.onHit) {
+              if (!defender.alive) break;
+              const spec = st.stacksMin !== undefined
+                ? { id: st.id, stacks: st.stacksMin + Math.floor(rng() * (st.stacksMax - st.stacksMin + 1)), chance: st.chance }
+                : st;
+              pgApplyStatus(defender, spec, attacker, ctx, lh.name);
+            }
+          }
+          if (lh.onHitCrit && isCrit && defender.alive) {
+            for (const st of lh.onHitCrit) pgApplyStatus(defender, st, attacker, ctx, lh.name);
+          }
+          if (lh.onHitRandomOne && defender.alive && rng() < lh.onHitRandomOne.chance) {
+            const pick = lh.onHitRandomOne.options[Math.floor(rng() * lh.onHitRandomOne.options.length)];
+            const dst = pick.target === 'self' ? attacker : defender;
+            const spec = pick.stacksMin !== undefined
+              ? { id: pick.id, stacks: pick.stacksMin + Math.floor(rng() * (pick.stacksMax - pick.stacksMin + 1)), chance: 1.0 }
+              : { id: pick.id, turns: pick.turns || 1, chance: 1.0 };
+            pgApplyStatus(dst, spec, attacker, ctx, lh.name);
+          }
+        }
+      }
+      // SpringfieldBayonet: follow-up hits trigger 2.0x bayonet strike (11 L1391)
+      if (attacker.springfieldBayonet && opts.isFollowup && !opts.isBayonet && defender.alive) {
+        pgDealHit(attacker, defender, 2.0, false, { label: 'Springfield Bayonet', skipCounter: true, isBayonet: true, skipItemOnHit: true, isExtraAttack: true }, ctx);
+      }
+    }
+    // Defender onSelfHit passive (DivineChampion, DivineParagon, PrimordialChampion)
+    if (defender.passiveMeta?.onSelfHitStatuses?.length) {
+      for (const st of defender.passiveMeta.onSelfHitStatuses) {
+        pgApplyStatus(defender, st, defender, ctx, defender.passiveMeta.name);
+      }
+    }
+    // Defender item onDamaged / onSelfHit / retaliation / FireAndIce / thornsWhenHitStacks
+    if (defender.alive) {
+      if (defender.thornsWhenHitStacks > 0 && attacker.alive) {
+        pgApplyStatus(attacker, { id: 'THORNS', stacks: defender.thornsWhenHitStacks, chance: 1.0 }, defender, ctx, 'Floral Thorns');
+      }
+      if (defender.fireAndIce && attacker.alive) {
+        pgApplyStatus(attacker, { id: 'ABLAZE', turns: 1, chance: 1.0 }, defender, ctx, 'Fire and Ice');
+        pgApplyStatus(attacker, { id: 'FROZEN', turns: 1, chance: 1.0 }, defender, ctx, 'Fire and Ice');
+      }
+      if (defender.itemOnSelfHit && defender.itemOnSelfHit.length) {
+        for (const st of defender.itemOnSelfHit) {
+          if (st.target === 'attacker' && attacker.alive) {
+            pgApplyStatus(attacker, st, defender, ctx, st._src);
+          } else if (st.target === 'self') {
+            pgApplyStatus(defender, st, defender, ctx, st._src);
+          }
+        }
+      }
+      if (defender.itemLunaHooks && totalDmg > 0) {
+        for (const lh of defender.itemLunaHooks) {
+          if (lh.onDamaged) {
+            for (const st of lh.onDamaged) pgApplyStatus(defender, st, defender, ctx, lh.name);
+          }
+        }
+      }
+      if (!opts.skipCounter && attacker.alive) {
+        if (defender.retaliationPhys > 0) {
+          const rd = pgMitigateDamage(defender.retaliationPhys, attacker, false, defender.armorIgnore || 0);
+          attacker.hp = Math.max(0, attacker.hp - rd);
+          defender.dmgDealt += rd;
+          attacker.dmgTaken += rd;
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rd} phys (${attacker.hp}/${attacker.maxHp} HP).` });
+          if (attacker.hp <= 0) { attacker.alive = false; pgHandleUnitDeath(attacker, defender, ctx.heroes, ctx.enemies, ctx); }
+        }
+        if (defender.retaliationMag > 0 && attacker.alive) {
+          const rd = pgMitigateDamage(defender.retaliationMag, attacker, true, defender.armorIgnore || 0);
+          attacker.hp = Math.max(0, attacker.hp - rd);
+          defender.dmgDealt += rd;
+          attacker.dmgTaken += rd;
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ↳ ${defender.label} retaliates for ${rd} mag (${attacker.hp}/${attacker.maxHp} HP).` });
+          if (attacker.hp <= 0) { attacker.alive = false; pgHandleUnitDeath(attacker, defender, ctx.heroes, ctx.enemies, ctx); }
+        }
+      }
+    }
+    // Counterattack (ElSalvador, Bushido, ElDiablo, HiddenPirateKing, HiddenRoyalRightHand, gear, Reactive)
+    if (!opts.skipCounter && defender.alive && attacker.alive && !defender.statuses?.SLEEP) {
+      let cc = defender.counterattack || 0;
+      if (defender.passiveMeta?.hook === 'hidden_pirate_counter') {
+        cc = (defender.passiveMeta.hookParams?.base || 0.5) + (defender.ascRank || 0) * (defender.passiveMeta.hookParams?.perRank || 0.1);
+      } else if (defender.passiveMeta?.hook === 'hidden_royal_taunt' && defender.passiveMeta.hookParams?.counterBase) {
+        cc = defender.passiveMeta.hookParams.counterBase + (defender.ascRank || 0) * (defender.passiveMeta.hookParams.counterPerRank || 0.1);
+      }
+      if (cc > 0 && rng() < cc) {
+        if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${defender.label} counterattacks ${attacker.label}!` });
+        pgDealHit(defender, attacker, 1.0, defender.isMagic, { label: 'Counter', skipCounter: true }, ctx);
+        if (defender.orderlyArmor && defender.alive && attacker.alive && !defender.statuses?.SLEEP) {
+          if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${defender.label} [Orderly Armor] counterattacks again!` });
+          pgDealHit(defender, attacker, 1.0, defender.isMagic, { label: 'Orderly Counter', skipCounter: true }, ctx);
+        }
+      }
+    }
   }
-  return dmg + absorbed;
+
+  return totalDmg;
+}
+
+function pgHealUnit(healer, target, amount, ctx, label) {
+  if (!target || !target.alive) return 0;
+  const actual = Math.min(target.maxHp - target.hp, Math.max(0, Math.round(amount)));
+  target.hp += actual;
+  if (healer) healer.healingDone += actual;
+  if (ctx.recordLog && actual > 0) {
+    const tag = label ? `[${label}] ` : '';
+    ctx.log.push({ cls: 'pg-log-heal', text: `  + ${target.label} ${tag}healed for ${actual} (${target.hp}/${target.maxHp} HP).` });
+  }
+  if (healer?.yellowSilkRobes && target.alive && !target.statuses?.BLOODFLAME && actual > 0) {
+    pgApplyStatus(target, { id: 'CLOAK_REGENERATION', turns: 1, chance: 1.0 }, healer, ctx, 'Yellow Silk Robes');
+  }
+  return actual;
+}
+
+function pgExecuteActiveSkill(unit, allies, foes, ctx) {
+  const sk = unit.activeMeta;
+  if (!sk || sk.none) return;
+  const { rng, log, recordLog, localDarkness } = ctx;
+  const rank = unit.ascRank || 0;
+  const hp = sk.hookParams || {};
+
+  const fbTag = sk.isFallback ? ' [MVP fallback]' : '';
+  if (recordLog) log.push({ cls: 'pg-log-crit', text: `★ ${unit.label} casts ${sk.name}${fbTag}!` });
+
+  // Self & Ally buffs
+  if (sk.selfBuffs) for (const sb of sk.selfBuffs) pgApplyStatus(unit, sb, unit, ctx, sk.name);
+  if (sk.allyBuffs) {
+    for (const a of allies.filter(x => x.alive)) {
+      for (const ab of sk.allyBuffs) pgApplyStatus(a, ab, unit, ctx, sk.name);
+    }
+  }
+
+  // Heal / Restore skills (Archangel, TrueAngel, Archbomination)
+  if (sk.isHeal || (sk.target === 'all_allies' && sk.healMult)) {
+    const darkMult = unit.darknessHealing ? (1 + localDarkness / 100) : 1;
+    const targets = pgSelectTargets(unit, allies, foes, sk.target || 'all_allies', 1, rng);
+    const baseAmt = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * (sk.healMult || 1.5) * darkMult * unit.healingModifier;
+    for (const a of targets) {
+      const healed = pgHealUnit(unit, a, baseAmt, ctx, sk.name);
+      if (sk.shieldFromHealing && healed > 0) {
+        const cap = sk.shieldMaxHpCap ? Math.round(a.maxHp * sk.shieldMaxHpCap) : Infinity;
+        const addSh = Math.round(healed * sk.shieldFromHealing);
+        a.shield = Math.min(cap, a.shield + addSh);
+        if (recordLog && addSh > 0) log.push({ cls: 'pg-log-heal', text: `  + ${a.label} gains +${addSh} shield (total ${a.shield}).` });
+      }
+      if (unit.cleanser) pgClearNegativeStatuses(a, ctx);
+    }
+    if (sk.reviveProb) {
+      for (const dead of allies.filter(x => !x.alive)) {
+        if (rng() < sk.reviveProb) {
+          dead.alive = true;
+          dead.hp = Math.max(1, Math.round(dead.maxHp * 0.5));
+          if (recordLog) log.push({ cls: 'pg-log-heal', text: `  ✦ ${unit.label} revives ${dead.label} (${dead.hp}/${dead.maxHp} HP)!` });
+        }
+      }
+    }
+    return;
+  }
+
+  // Special custom hook overrides
+  const runTargets = (targets, mult, hitOpts, statusesToApply) => {
+    let total = 0;
+    const isAoe = targets.length > 1;
+    for (const t of targets) {
+      if (!t.alive) continue;
+      if (statusesToApply) {
+        for (const st of statusesToApply) if (st.beforeHit) pgApplyStatus(t, st, unit, ctx, sk.name);
+      }
+      const dealt = pgDealHit(unit, t, mult, hitOpts.forceMagic !== undefined ? hitOpts.forceMagic : unit.isMagic, { ...hitOpts, isAoe, applyEffectOnDodge: sk.applyEffectOnDodge, dodgeStatuses: statusesToApply }, ctx);
+      total += dealt;
+      if (statusesToApply && t.alive) {
+        for (const st of statusesToApply) if (!st.beforeHit) pgApplyStatus(t, st, unit, ctx, sk.name);
+      }
+    }
+    return total;
+  };
+
+  let mult = sk.mult || 1.0;
+  let statusesToApply = sk.statuses ? sk.statuses.slice() : [];
+  let hits = Math.max(1, Number(sk.hits || 1));
+  const baseHitOpts = {
+    label: sk.name,
+    ignoreDef: sk.ignoreDef || 0,
+    executePct: sk.executePct || 0,
+    inclusiveExecute: Boolean(sk.inclusiveExecute),
+    critMult: sk.critMult || 1.0,
+    bleedDamageDivisor: sk.bleedDamageDivisor || 0,
+    forceMagic: sk.forceMagic
+  };
+
+  if (sk.hook === 'conditional_afflicted_statuses') {
+    const afflicted = pgHasNegativeStatus(unit);
+    if (afflicted) {
+      statusesToApply = statusesToApply.concat(hp.statuses || []);
+      if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} is afflicted — bonus ${sk.name} statuses active!` });
+    }
+  } else if (sk.hook === 'feeble_tether_bonus') {
+    mult = unit.statuses?.FEEBLE_TETHER ? (hp.tetherMult || mult) : (hp.baseMult || mult);
+  } else if (sk.hook === 'darkness_amp_mult') {
+    mult = (hp.baseMult || mult) * (1 + localDarkness * 0.01);
+  } else if (sk.hook === 'hidden_ability_bonus') {
+    mult = (hp.baseMult || mult) + rank * (hp.multPerRank || 0.5);
+  } else if (sk.hook === 'hidden_tearing_sunder') {
+    mult = (hp.baseMult || 1.75) + rank * (hp.multPerRank || 0.5);
+    statusesToApply = [{ id: 'BLEED', stacks: (hp.bleedBase || 100) + rank * (hp.bleedPerRank || 25), chance: 1.0 }];
+  } else if (sk.hook === 'hidden_daze') {
+    mult = (hp.baseMult || 0.1) + rank * (hp.multPerRank || 0.15);
+  } else if (sk.hook === 'hidden_install_terror') {
+    mult = (hp.baseMult || 0.15) + rank * (hp.multPerRank || 0.5);
+    statusesToApply = [{ id: 'STUN', turns: hp.stunTurns || 1, chance: Math.max(0, Math.min(1, localDarkness / 100)), beforeHit: true }];
+  } else if (sk.hook === 'hidden_soul_tear') {
+    mult = (hp.baseMult || 1.5) + rank * (hp.multPerRank || 0.5);
+  } else if (sk.hook === 'hidden_tabula_rasa') {
+    mult = (hp.baseMult || 0.5) + rank * (hp.multPerRank || 0.25);
+  } else if (sk.hook === 'hidden_overdrive') {
+    mult = (hp.baseMult || 0.7) + rank * (hp.multPerRank || 0.5);
+  } else if (sk.hook === 'hidden_flintlock_shots') {
+    mult = (hp.baseMult || 2.0) + rank * (hp.multPerRank || 0.5);
+  } else if (sk.hook === 'hidden_arcane_order') {
+    mult = (hp.aoeBase || 0.5) + rank * (hp.aoePerRank || 0.25);
+  } else if (sk.hook === 'hidden_quicksand_grasp') {
+    mult = (hp.baseMult || 2.0) + rank * (hp.multPerRank || 0.5);
+    statusesToApply = [{ id: 'SILENCE', turns: (hp.silenceBase || 1) + Math.floor(rank / 2) * (hp.silencePerTwoRanks || 1), chance: 1.0 }];
+  } else if (sk.hook === 'hidden_serpent_swipe') {
+    mult = (hp.baseMult || 2.0) + rank * (hp.multPerRank || 0.5);
+    statusesToApply = [{ id: 'THORNS', stacks: (hp.thornsBase || 4) + rank * (hp.thornsPerRank || 1), chance: 1.0 }];
+  } else if (sk.hook === 'hidden_nurturing_feast') {
+    mult = (hp.baseMult || 4.0) + rank * (hp.multPerRank || 0.5);
+  } else if (sk.hook === 'corrosive_embodiment_barrage') {
+    const tList = pgSelectTargets(unit, allies, foes, 'aoe_enemies', 1, rng);
+    for (const t of tList) {
+      if (!unit.alive) break;
+      pgDealHit(unit, t, mult, unit.isMagic, { ...baseHitOpts, isAoe: true }, ctx);
+      if (t.alive && unit.alive && rng() < (hp.repeatChance || 0.5)) {
+        pgDealHit(unit, t, mult, unit.isMagic, { ...baseHitOpts, label: `${sk.name} (repeat)` }, ctx);
+      }
+    }
+    return;
+  }
+
+  let primaryTargets = pgSelectTargets(unit, allies, foes, sk.target || 'single', hits, rng);
+  let totalDealt = 0;
+  if (sk.target === 'aoe_enemies' && hits > 1) {
+    for (let h = 0; h < hits && unit.alive; h++) {
+      const wave = pgSelectTargets(unit, allies, foes, 'aoe_enemies', 1, rng);
+      totalDealt += runTargets(wave, mult, { ...baseHitOpts, label: hits > 1 ? `${sk.name} #${h + 1}` : sk.name }, statusesToApply);
+    }
+  } else {
+    totalDealt += runTargets(primaryTargets, mult, baseHitOpts, statusesToApply);
+  }
+
+  // Post-hit hook effects
+  if (sk.hook === 'hidden_daze' && hp.stripPositiveBuffs) {
+    for (const t of primaryTargets.filter(x => x.alive)) pgClearPositiveStatuses(t, ctx);
+  } else if (sk.hook === 'hidden_soul_tear' && unit.alive && totalDealt > 0) {
+    const hPct = (hp.healPctBase || 0.1) + rank * (hp.healPctPerRank || 0.05);
+    pgHealUnit(unit, unit, totalDealt * hPct, ctx, 'Soul Tear');
+  } else if (sk.hook === 'hidden_nurturing_feast' && totalDealt > 0) {
+    for (const a of allies.filter(x => x.alive && x !== unit)) pgHealUnit(unit, a, totalDealt, ctx, 'Nurturing Feast');
+  } else if (sk.hook === 'hidden_arcane_order' && unit.alive) {
+    const boltMult = (hp.boltBase || 2.0) + rank * (hp.boltPerRank || 0.5);
+    const t2 = pgSelectTargets(unit, allies, foes, 'unweighted_enemy', 1, rng);
+    runTargets(t2, boltMult, { ...baseHitOpts, forceMagic: true, label: `${sk.name} (bolt)` }, []);
+  } else if (sk.hook === 'hidden_flintlock_shots' && unit.alive) {
+    let ch = hp.initialRepeatChance || 0.5;
+    while (unit.alive && rng() < ch) {
+      const t2 = pgSelectTargets(unit, allies, foes, 'unweighted_enemy', 1, rng);
+      if (!t2.length) break;
+      totalDealt += runTargets(t2, mult, { ...baseHitOpts, label: `${sk.name} (bonus)` }, statusesToApply);
+      ch *= (hp.decayFactor || 0.5);
+    }
+  } else if (sk.hook === 'chain_chance_repeats' && unit.alive) {
+    for (const ch of (hp.chances || [])) {
+      if (!unit.alive || rng() >= ch) break;
+      const t2 = hp.sameTarget ? primaryTargets.filter(x => x.alive) : pgSelectTargets(unit, allies, foes, sk.target || 'single', 1, rng);
+      if (!t2.length) break;
+      totalDealt += runTargets(t2, mult, { ...baseHitOpts, label: `${sk.name} (chain)` }, []);
+    }
+  } else if (sk.hook === 'bonus_burst_hits' && unit.alive && rng() < (hp.bonusChance || 0.5)) {
+    const extra = pgSelectTargets(unit, allies, foes, sk.target || 'single', hp.bonusHits || 2, rng);
+    totalDealt += runTargets(extra, mult, { ...baseHitOpts, label: `${sk.name} (burst)` }, statusesToApply);
+  } else if (sk.hook === 'independent_proc_repeats' && unit.alive) {
+    const trials = hp.trials || 3;
+    const ch = hp.chance || 0.5;
+    for (let i = 0; i < trials && unit.alive; i++) {
+      if (rng() < ch) {
+        const extra = pgSelectTargets(unit, allies, foes, sk.target || 'single', 1, rng);
+        totalDealt += runTargets(extra, mult, { ...baseHitOpts, label: `${sk.name} (proc)` }, []);
+      }
+    }
+  } else if (sk.hook === 'eternal_general_warcry' && unit.alive && !ctx.inWarcry) {
+    const ready = allies.filter(a => a.alive && a !== unit && a.activeMeta && !a.activeMeta.none && a.activeMeta.id !== sk.id);
+    if (ready.length) {
+      const pick = ready[Math.floor(rng() * ready.length)];
+      if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ Warcry commands ${pick.label} to cast ${pick.activeMeta.name}!` });
+      ctx.inWarcry = true;
+      try { pgExecuteActiveSkill(pick, allies, foes, ctx); } finally { ctx.inWarcry = false; }
+    }
+  }
+
+  // Follow-up execute steps
+  if (sk.followUp && unit.alive) {
+    for (const fu of sk.followUp) {
+      const fuTargets = pgSelectTargets(unit, allies, foes, fu.target || 'single', fu.hits || 1, rng, primaryTargets);
+      runTargets(fuTargets, fu.mult || 1.0, {
+        label: fu.label || `${sk.name} (follow-up)`,
+        forceMagic: fu.forceMagic !== undefined ? fu.forceMagic : unit.isMagic
+      }, fu.statuses || []);
+    }
+  }
+
+  // Shield from damage (e.g., PrimordialChampion)
+  if (sk.shieldFromDamage && totalDealt > 0 && unit.alive) {
+    const cap = sk.shieldMaxHpCap ? Math.round(unit.maxHp * sk.shieldMaxHpCap) : Infinity;
+    const addSh = Math.round(totalDealt * sk.shieldFromDamage);
+    unit.shield = Math.min(cap, unit.shield + addSh);
+    if (recordLog && addSh > 0) log.push({ cls: 'pg-log-heal', text: `  + ${unit.label} gains +${addSh} shield (total ${unit.shield}).` });
+  }
+
+  // Self HP cost (e.g., Balgur 25% current HP)
+  if (sk.selfHpCostPct && unit.alive) {
+    const cost = Math.round(unit.hp * sk.selfHpCostPct);
+    unit.hp = Math.max(1, unit.hp - cost);
+    if (recordLog && cost > 0) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} sacrifices ${cost} HP (${unit.hp}/${unit.maxHp} HP).` });
+  }
+}
+
+function pgSnapshotUnit(u) {
+  const active = {};
+  for (const [k, v] of Object.entries(u.statuses || {})) {
+    if (v.stacks !== undefined) active[k] = { stacks: v.stacks };
+    else active[k] = { turns: v.turns };
+  }
+  return {
+    id: u.id,
+    name: u.side === 'enemy' ? u.label : u.name,
+    sprite: u.sprite,
+    alive: u.alive,
+    hp: u.hp,
+    maxHp: u.maxHp,
+    shield: u.shield || 0,
+    dmgDealt: u.dmgDealt,
+    dmgTaken: u.dmgTaken,
+    healingDone: u.healingDone,
+    statuses: active,
+    appliedStatuses: { ...(u.appliedStatuses || {}) }
+  };
 }
 
 function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
@@ -787,6 +1943,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
     mana: 0,
     alive: true,
     statuses: {},
+    appliedStatuses: {},
     dmgDealt: 0,
     dmgTaken: 0,
     healingDone: 0
@@ -795,128 +1952,339 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
   const heroes = partySpecs.map((s, i) => mkUnit(s, i, 'hero'));
   const enemies = enemySpecs.map((s, i) => mkUnit(s, i, 'enemy'));
   const allUnits = [...heroes, ...enemies];
-  // Verified turn order: initiative first, then descending DEX
   allUnits.sort((a, b) => (Number(b.initiative) - Number(a.initiative)) || (b.dexterity - a.dexterity));
 
-  const ctx = { rng, log, recordLog, localDarkness };
+  const ctx = { rng, log, recordLog, localDarkness, heroes, enemies, actedThisTurn: new Set() };
+  // Battle-start triggers: FORTIFIED (09a L1684) & HornOfTheCaller (LunaCombatItem.onCombatStart)
+  for (const h of heroes) {
+    if (h.startShieldPct > 0) {
+      const sh = Math.round(h.maxHp * h.startShieldPct);
+      h.shield = Math.max(h.shield, sh);
+      if (recordLog) log.push({ cls: 'pg-log-heal', text: `  ✦ ${h.label} [Fortified] starts with +${sh} shield!` });
+    }
+    if (h.itemLunaHooks) {
+      for (const lh of h.itemLunaHooks) {
+        if (lh.onCombatStart) {
+          for (const st of lh.onCombatStart) {
+            if (st.target === 'all_foes') {
+              for (const foe of enemies.filter(e => e.alive)) pgApplyStatus(foe, st, h, ctx, lh.name);
+            }
+          }
+        }
+      }
+    }
+  }
   let turn = 0;
 
   while (turn < maxTurns && heroes.some(u => u.alive) && enemies.some(u => u.alive)) {
     turn++;
+    ctx.actedThisTurn = new Set();
     if (recordLog) log.push({ cls: 'pg-log-turn', text: `— Turn ${turn} (Darkness: ${localDarkness}) —` });
 
     for (const unit of allUnits) {
       if (!unit.alive) continue;
       if (!heroes.some(u => u.alive) || !enemies.some(u => u.alive)) break;
 
-      // Start-of-turn DoTs / Regen / CC
-      if (unit.statuses.REGENERATION) {
-        const heal = Math.max(1, Math.round(unit.maxHp * 0.06));
-        const actual = Math.min(unit.maxHp - unit.hp, heal);
-        unit.hp += actual;
-        if (recordLog && actual > 0) log.push({ cls: 'pg-log-heal', text: `  + ${unit.label} regenerates ${actual} HP.` });
+      const allies = unit.side === 'hero' ? heroes : enemies;
+      const foes = unit.side === 'hero' ? enemies : heroes;
+
+      // Turn-start item triggers (EarthenSpiritStaff, KingInYellow)
+      if (unit.selfPoisonStartTurn) {
+        pgApplyStatus(unit, { id: 'POISON', turns: 1, chance: 1.0 }, unit, ctx, 'Earthen Spirit Staff');
       }
-      if (unit.regenFlat > 0) {
+      if (unit.kingInYellow && rng() < 0.1) {
+        pgApplyStatus(unit, { id: 'MADNESS', turns: 1, chance: 1.0 }, unit, ctx, 'King in Yellow');
+      }
+
+      // Start-of-turn Regen / Decay / DoTs / Status ticks
+      if (unit.statuses.REGENERATION && !unit.statuses.BLOODFLAME) {
+        const regCause = unit.statuses.REGENERATION.cause;
+        const rPct = unit.statuses.REGENERATION.regenPct || (0.06 + (regCause?.regenerationBonus || 0) * 0.01);
+        pgHealUnit(unit, unit, Math.max(1, Math.round(unit.maxHp * rPct)), ctx, 'Regeneration');
+      }
+      if (unit.statuses.CLOAK_REGENERATION && !unit.statuses.BLOODFLAME && unit.statuses.CLOAK_REGENERATION.regenPct > 0) {
+        pgHealUnit(unit, unit, Math.max(1, Math.round(unit.maxHp * unit.statuses.CLOAK_REGENERATION.regenPct)), ctx, 'Cloak Regen');
+      }
+      if (unit.regenFlat > 0 && !unit.statuses.BLOODFLAME) {
         const actual = Math.min(unit.maxHp - unit.hp, unit.regenFlat);
         unit.hp += actual;
       }
+      // Decay (CURSED 2%, CURSED_PLUS 1%, InfiniteDespair 60, MutualDespair 20)
+      if (unit.decayPct > 0 || unit.decayFlat > 0) {
+        let dec = unit.decayFlat || 0;
+        if (unit.decayPct > 0) dec = Math.max(1, unit.maxHp * unit.decayPct + dec);
+        const dd = Math.round(dec);
+        if (dd > 0) {
+          unit.hp = Math.max(0, unit.hp - dd);
+          unit.dmgTaken += dd;
+          if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} loses ${dd} HP to decay (${unit.hp}/${unit.maxHp} HP).` });
+          if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
+        }
+      }
+      // DeadlyThrowingKnife poison damage (10a L103)
+      if (unit.statuses.POISON && unit.statuses.POISON.cause?.deadlyThrowingKnife) {
+        const pd = Math.max(0, Math.round((unit.statuses.POISON.turns + 1) * unit.maxHp * 0.01));
+        if (pd > 0) {
+          unit.hp = Math.max(0, unit.hp - pd);
+          unit.dmgTaken += pd;
+          if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Poison [Deadly Throwing Knife] for ${pd} (${unit.hp}/${unit.maxHp} HP).` });
+          if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, unit.statuses.POISON.cause, allies, foes, ctx); continue; }
+        }
+      }
       if (unit.statuses.BLEED && unit.statuses.BLEED.stacks > 0) {
-        const bd = unit.statuses.BLEED.stacks;
+        const st = unit.statuses.BLEED.stacks;
+        const cap = Math.max(1, Math.floor(unit.maxHp / 5));
+        const bd = Math.min(cap, st);
         unit.hp = Math.max(0, unit.hp - bd);
         unit.dmgTaken += bd;
         unit.statuses.BLEED.stacks -= 1;
         if (unit.statuses.BLEED.stacks <= 0) delete unit.statuses.BLEED;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} bleeds for ${bd} (${unit.hp}/${unit.maxHp} HP).` });
-        if (unit.hp <= 0) { unit.alive = false; if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${unit.label} bleeds out!` }); continue; }
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Bleed for ${bd} (${unit.statuses.BLEED?.stacks || 0} left) (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
       if (unit.statuses.ABLAZE) {
-        const ad = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * 0.05)), unit, true, 0);
+        const fireBonus = (unit.statuses.ABLAZE.cause?.onFireBonusDamage || 0) * 0.01;
+        const ad = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * (0.05 + fireBonus))), unit, true, 0);
         unit.hp = Math.max(0, unit.hp - ad);
         unit.dmgTaken += ad;
-        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} burns (Ablaze) for ${ad} (${unit.hp}/${unit.maxHp} HP).` });
-        if (unit.hp <= 0) { unit.alive = false; if (recordLog) log.push({ cls: 'pg-log-death', text: `  ☠ ${unit.label} burns to ash!` }); continue; }
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Ablaze for ${ad} (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
+      }
+      if (unit.statuses.BLOODFLAME) {
+        const bfBonus = (unit.statuses.BLOODFLAME.cause?.bloodflameDamageBonus || 0) * 0.01;
+        const bfd = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * 0.05 * (1 + bfBonus))), unit, true, 0);
+        unit.hp = Math.max(0, unit.hp - bfd);
+        unit.dmgTaken += bfd;
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Bloodflame for ${bfd} (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, unit.statuses.BLOODFLAME.cause, allies, foes, ctx); continue; }
+      }
+      if (unit.statuses.ENTANGLE) {
+        const ed = Math.min(unit.hp, Math.max(1, Math.round(unit.maxHp * 0.02)));
+        unit.hp = Math.max(0, unit.hp - ed);
+        unit.dmgTaken += ed;
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Entangle for ${ed} (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
       }
       if (unit.statuses.FROZEN) {
-        unit.hp = Math.max(0, unit.hp - 10);
-        unit.dmgTaken += 10;
-        if (unit.hp <= 0) { unit.alive = false; continue; }
+        const frzBonus = unit.statuses.FROZEN.cause?.freezeBonusDamage || 0;
+        const fd = pgMitigateDamage(10 + frzBonus, unit, false, 0);
+        unit.hp = Math.max(0, unit.hp - fd);
+        unit.dmgTaken += fd;
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Frozen for ${fd} (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
+      }
+      if (unit.statuses.LEECH && unit.statuses.LEECH.stacks > 0) {
+        const lStacks = unit.statuses.LEECH.stacks;
+        const ld = Math.min(unit.hp, Math.max(1, Math.round(unit.maxHp * lStacks * 0.01)));
+        unit.hp = Math.max(0, unit.hp - ld);
+        unit.dmgTaken += ld;
+        const cause = unit.statuses.LEECH.cause;
+        if (cause && cause.alive && ld > 0) pgHealUnit(cause, cause, ld, ctx, 'Leech');
+        if (rng() < Math.min(1, lStacks * 0.07)) {
+          unit.statuses.LEECH.stacks -= 1;
+          if (unit.statuses.LEECH.stacks <= 0) delete unit.statuses.LEECH;
+        }
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} ticks Leech for ${ld} (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, cause, allies, foes, ctx); continue; }
+      }
+      if (unit.statuses.TERRIFY) {
+        const td = pgMitigateDamage(Math.max(1, Math.round(unit.maxHp * 0.20)), unit, true, 0);
+        unit.hp = Math.max(0, unit.hp - td);
+        unit.dmgTaken += td;
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} is Terrified, takes ${td} magic dmg, and skips its turn (${unit.hp}/${unit.maxHp} HP).` });
+        if (unit.hp <= 0) { unit.alive = false; pgHandleUnitDeath(unit, null, allies, foes, ctx); continue; }
+      }
+      if (unit.statuses.SLEEP) {
+        if (rng() < 0.5) {
+          delete unit.statuses.SLEEP;
+          if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label} wakes from Sleep!` });
+        }
       }
 
-      // Tick status durations
-      const skipped = Boolean(unit.statuses.STUN || unit.statuses.PETRIFY);
-      if (skipped && recordLog) {
-        log.push({ cls: 'pg-log-status', text: `  • ${unit.label} is stunned/petrified and skips its turn.` });
+      const skipReason = (unit.statuses.STUN || unit.statuses.STUN_NOT_CLEANSABLE) ? 'Stunned'
+        : (unit.statuses.PETRIFY ? 'Petrified'
+        : (unit.statuses.TERRIFY ? 'Terrified'
+        : (unit.statuses.SLEEP ? 'Asleep' : '')));
+
+      if (skipReason && skipReason !== 'Terrified' && recordLog) {
+        log.push({ cls: 'pg-log-status', text: `  • ${unit.label} is ${skipReason} and skips its turn.` });
       }
 
-      const allies = unit.side === 'hero' ? heroes : enemies;
-      const foes = unit.side === 'hero' ? enemies : heroes;
+      if (!skipReason) {
+        const p = unit.passiveMeta || {};
 
-      if (!skipped) {
+        // On-turn-start passive (e.g., AvatarOfWrath / GodOfWrath gains Rage before attack)
+        if (p.gainsRageBeforeAttack && unit.hp <= unit.maxHp * (p.rageHealthThreshold || 0.75)) {
+          pgApplyStatus(unit, { id: 'RAGE', turns: 2, chance: 1.0 }, unit, ctx, p.name);
+        }
+
         const sk = unit.activeMeta;
-        if (unit.mana >= 100 && sk && !sk.none) {
+        if (unit.mana >= 100 && sk && !sk.none && !unit.statuses.SILENCE) {
           unit.mana = 0;
-          const fbTag = sk.isFallback ? ' [MVP fallback]' : '';
-          if (recordLog) log.push({ cls: 'pg-log-crit', text: `★ ${unit.label} casts ${sk.name}${fbTag}!` });
-          if (sk.selfBuff) pgApplyStatus(unit, sk.selfBuff, unit, rng, log, recordLog);
-          if (sk.allyBuff) {
-            for (const a of allies.filter(x => x.alive)) pgApplyStatus(a, sk.allyBuff, unit, rng, log, recordLog);
+          pgExecuteActiveSkill(unit, allies, foes, ctx);
+        } else if (unit.healer) {
+          const low = allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+          if (low) {
+            let healFrac = 1.0;
+            if (p.hook === 'hidden_healer_dryad') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.25);
+            else if (p.hook === 'hidden_healer_entropy') healFrac = (p.hookParams?.healBase || 0.5) + (unit.ascRank || 0) * (p.hookParams?.healPerRank || 0.1);
+            const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * healFrac * unit.healingModifier * (unit.darknessHealing ? (1 + localDarkness / 100) : 1);
+            pgHealUnit(unit, low, Math.max(1, rawHeal), ctx, 'Heal');
+            if (unit.cleanser) pgClearNegativeStatuses(low, ctx);
           }
-          if (sk.target === 'all_allies' && sk.healMult) {
-            const darkMult = sk.darknessScale ? (1 + localDarkness / 100) : 1;
-            const rawHeal = (unit.minDamage + rng() * (unit.maxDamage - unit.minDamage)) * sk.healMult * darkMult * unit.healingModifier;
-            for (const a of allies.filter(x => x.alive)) {
-              const hAmt = Math.min(a.maxHp - a.hp, Math.max(1, Math.round(rawHeal)));
-              a.hp += hAmt;
-              unit.healingDone += hAmt;
-              if (recordLog) log.push({ cls: 'pg-log-heal', text: `  + ${a.label} healed for ${hAmt} (${a.hp}/${a.maxHp} HP).` });
+          if (!unit.statuses.SILENCE) unit.mana = Math.min(100, unit.mana + unit.manaPerTurn);
+        } else {
+          // Basic attack (with M1918, basicAoeMultiplier, basicPokeCount, followups, LunaCombatItem, EyeOfTheKeeper)
+          let firstTarget = null;
+          if (unit.m1918) {
+            for (let m = 0; m < 6 && unit.alive; m++) {
+              const mt = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+              if (!mt) break;
+              if (!firstTarget) firstTarget = mt;
+              pgDealHit(unit, mt, 0.33, unit.isMagic, { label: 'M1918', isFollowup: m > 0, isExtraAttack: m > 0 }, ctx);
             }
           } else {
-            let targets = [];
-            if (sk.target === 'all_enemies') targets = foes.filter(x => x.alive);
-            else if (sk.target === 'random_enemies') {
-              const cnt = sk.hits || 2;
-              for (let k = 0; k < cnt; k++) {
-                const t = pgPickTarget(unit, foes, 'random', rng);
-                if (t) targets.push(t);
-              }
-            } else {
-              const t = pgPickTarget(unit, foes, sk.target === 'lowest_hp' ? 'lowest_hp' : (sk.target === 'highest_hp' ? 'highest_hp' : 'threat'), rng);
-              if (t) targets.push(t);
+            const bMult = p.basicAttackMultiplier || 1.0;
+            const bPokes = Math.max(1, Number(p.basicPokeCount || 1));
+            const bTargets = p.basicAoeMultiplier
+              ? pgSelectTargets(unit, allies, foes, 'aoe_enemies', 1, rng)
+              : pgSelectTargets(unit, allies, foes, 'threat', bPokes, rng);
+            firstTarget = bTargets[0] || null;
+            for (const bt of bTargets) {
+              if (!unit.alive || !bt.alive) continue;
+              pgDealHit(unit, bt, p.basicAoeMultiplier ? p.basicAoeMultiplier : bMult, unit.isMagic, { isAoe: bTargets.length > 1 }, ctx);
             }
-            let totalSkillDmg = 0;
-            for (const t of targets) {
-              if (!t.alive) continue;
-              const dealt = pgDealHit(unit, t, sk.mult || 1.75, unit.isMagic, { label: sk.name, ignoreDef: sk.ignoreDef || 0, executePct: sk.executePct }, ctx);
-              totalSkillDmg += dealt;
-              if (sk.status) pgApplyStatus(t, sk.status, unit, rng, log, recordLog);
-              if (sk.statuses) for (const st of sk.statuses) pgApplyStatus(t, st, unit, rng, log, recordLog);
-              if (sk.repeatChance && rng() < sk.repeatChance && t.alive) {
-                totalSkillDmg += pgDealHit(unit, t, sk.mult || 1.75, unit.isMagic, { label: sk.name + ' (repeat)' }, ctx);
-              }
+          }
+          const followups = [...(Array.isArray(p.basicFollowupMultipliers) ? p.basicFollowupMultipliers : []), ...(unit.itemBasicFollowups || [])];
+          if (followups.length && unit.alive) {
+            for (const fm of followups) {
+              const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+              if (ft) pgDealHit(unit, ft, fm, unit.isMagic, { label: 'Follow-up', isFollowup: true, isExtraAttack: true }, ctx);
             }
-            if (sk.followUpSingleMult) {
-              const t2 = pgPickTarget(unit, foes, 'threat', rng);
-              if (t2) pgDealHit(unit, t2, sk.followUpSingleMult, unit.isMagic, { label: sk.name + ' (whip)' }, ctx);
+          }
+          // EyeOfTheKeeper: 0–2 bonus random strikes on basic attack (10b L1797)
+          if (unit.eyeOfTheKeeper && unit.alive) {
+            const extraHits = Math.min(2, Math.floor(rng() * 3));
+            for (let eh = 0; eh < extraHits && unit.alive; eh++) {
+              const ft = pgSelectTargets(unit, allies, foes, 'random', 1, rng)[0];
+              if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Eye of the Keeper', isFollowup: true, isExtraAttack: true }, ctx);
             }
-            if (sk.selfHpCostPct) {
-              const cost = Math.round(unit.hp * sk.selfHpCostPct);
-              unit.hp = Math.max(1, unit.hp - cost);
-            }
-            if (sk.healPartyPctOfDmg && totalSkillDmg > 0) {
-              const healAmt = Math.max(1, Math.round(totalSkillDmg * sk.healPartyPctOfDmg));
-              for (const a of allies.filter(x => x.alive)) {
-                const h = Math.min(a.maxHp - a.hp, healAmt);
-                a.hp += h;
-                unit.healingDone += h;
+          }
+          // LunaCombatItem.onBasicAttack (AbyssalBow, AbyssalSlayer, BowOfOrder, TotemOfCthulhu)
+          if (unit.itemLunaHooks && unit.alive) {
+            for (const lh of unit.itemLunaHooks) {
+              if (!lh.onBasicAttack) continue;
+              for (const act of lh.onBasicAttack) {
+                if (act.kind !== 'extra_strikes') continue;
+                for (let sIdx = 0; sIdx < (act.count || 1) && unit.alive; sIdx++) {
+                  if (act.chance < 1.0 && rng() >= act.chance) continue;
+                  const bt = (act.sameFirst && firstTarget?.alive)
+                    ? firstTarget
+                    : pgSelectTargets(unit, allies, foes, act.randomFoe ? 'random' : 'threat', 1, rng)[0];
+                  if (bt) pgDealHit(unit, bt, 1.0, unit.isMagic, { label: lh.name, isFollowup: true, isExtraAttack: true }, ctx);
+                }
               }
             }
           }
-        } else {
-          // Basic attack
-          const target = pgPickTarget(unit, foes, 'threat', rng);
-          if (target) pgDealHit(unit, target, 1.0, unit.isMagic, {}, ctx);
+          if (p.basicExtraStrikeChance && unit.alive && rng() < p.basicExtraStrikeChance) {
+            const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+            if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Extra Strike' }, ctx);
+          }
+          if (p.extraStrikeChance && unit.alive && rng() < p.extraStrikeChance) {
+            const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+            if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Bonus Strike' }, ctx);
+          }
+          if (p.attackEvasionChance && p.attackEvasionTurns && unit.alive && rng() < p.attackEvasionChance) {
+            pgApplyStatus(unit, { id: 'EVASION', turns: p.attackEvasionTurns, chance: 1.0 }, unit, ctx, p.name);
+          }
+          if (p.rageExtraAttackChance && unit.statuses?.RAGE && unit.alive && rng() < p.rageExtraAttackChance) {
+            const ft = pgSelectTargets(unit, allies, foes, 'threat', 1, rng)[0];
+            if (ft) pgDealHit(unit, ft, 1.0, unit.isMagic, { label: 'Rage Strike' }, ctx);
+          }
           if (!unit.statuses.SILENCE) {
             unit.mana = Math.min(100, unit.mana + unit.manaPerTurn);
+          }
+        }
+
+        // EndOfTurnAction (RIDER_VII, RIDER_T10, SHIELD_EXALT_*, EXTRA_ATTACK)
+        if (unit.alive && p.endOfTurnAction) {
+          const ea = p.endOfTurnAction;
+          if (ea.kind === 'damage') {
+            const foe = pgPickSingleEnemy(unit, foes, 'random', rng);
+            if (foe) {
+              const fd = pgMitigateDamage(ea.flatDamage || 100, foe, Boolean(ea.isMagic), 0);
+              foe.hp = Math.max(0, foe.hp - fd);
+              unit.dmgDealt += fd;
+              foe.dmgTaken += fd;
+              if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} [${ea.name}] strikes ${foe.label} for ${fd} (${foe.hp}/${foe.maxHp} HP).` });
+              if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
+            }
+          } else if (ea.kind === 'extra_attack') {
+            const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+            if (foe) pgDealHit(unit, foe, ea.mult || 1.0, unit.isMagic, { label: ea.name }, ctx);
+          } else if (ea.kind === 'heal_shield_buff') {
+            const ally = allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || unit;
+            if (ea.healFlat) pgHealUnit(unit, ally, ea.healFlat, ctx, ea.name);
+            if (ea.shieldMaxHpPct) {
+              const addSh = Math.round(ally.maxHp * ea.shieldMaxHpPct);
+              ally.shield += addSh;
+              if (recordLog && addSh > 0) log.push({ cls: 'pg-log-heal', text: `  + ${ally.label} [${ea.name}] gains +${addSh} shield.` });
+            }
+            if (ea.buffs) for (const b of ea.buffs) pgApplyStatus(ally, b, unit, ctx, ea.name);
+          }
+        }
+
+        // Item endOfTurnActions + attackSpeed extra attacks (04a L8198-8208) + TotemOfCthulhu onTurnEnd
+        if (unit.alive && unit.itemEndOfTurn && unit.itemEndOfTurn.length) {
+          for (const ea of unit.itemEndOfTurn) {
+            const reps = Math.max(1, Number(ea.repeats || 1));
+            const prob = ea.probability !== undefined ? Number(ea.probability) : 1.0;
+            for (let r = 0; r < reps && unit.alive; r++) {
+              if (prob < 1.0 && rng() >= prob) continue;
+              if (ea.kind === 'extra_attack') {
+                const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+                if (foe) pgDealHit(unit, foe, ea.mult || 1.0, ea.forceMagic !== undefined ? ea.forceMagic : unit.isMagic, { label: `${ea._src}: ${ea.name}`, isExtraAttack: true }, ctx);
+              } else if (ea.kind === 'flat_damage_status') {
+                const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+                if (foe) {
+                  const fd = pgMitigateDamage(ea.flatDamage || 1, foe, Boolean(ea.isMagic), unit.armorIgnore || 0);
+                  foe.hp = Math.max(0, foe.hp - fd);
+                  unit.dmgDealt += fd;
+                  foe.dmgTaken += fd;
+                  if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} [${ea._src}] deals ${fd} (${foe.hp}/${foe.maxHp} HP).` });
+                  if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
+                  else if (ea.status) pgApplyStatus(foe, ea.status, unit, ctx, ea._src);
+                }
+              } else if (ea.kind === 'hp_to_magic_damage') {
+                const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+                if (foe) {
+                  const fd = pgMitigateDamage(Math.max(1, unit.hp), foe, true, unit.armorIgnore || 0);
+                  foe.hp = Math.max(0, foe.hp - fd);
+                  unit.dmgDealt += fd;
+                  foe.dmgTaken += fd;
+                  if (recordLog) log.push({ cls: 'pg-log-passive', text: `  ✦ ${unit.label} [${ea._src}] blasts ${foe.label} for ${fd} mag (${foe.hp}/${foe.maxHp} HP).` });
+                  if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
+                }
+              } else if (ea.kind === 'self_status' && ea.status) {
+                pgApplyStatus(unit, ea.status, unit, ctx, ea._src);
+              }
+            }
+          }
+        }
+        if (unit.alive && unit.attackSpeed > 100) {
+          const extraAttacks = Math.floor((unit.attackSpeed - 100) / 100);
+          const extraChance = (unit.attackSpeed - 100) % 100;
+          const totalExtra = extraAttacks + (extraChance > 0 && rng() < extraChance * 0.01 ? 1 : 0);
+          for (let ex = 0; ex < totalExtra && unit.alive; ex++) {
+            const foe = pgPickSingleEnemy(unit, foes, 'threat', rng);
+            if (foe) pgDealHit(unit, foe, 1.0, unit.isMagic, { label: 'Extra Attack', isExtraAttack: true }, ctx);
+          }
+        }
+        if (unit.alive && unit.itemLunaHooks) {
+          for (const lh of unit.itemLunaHooks) {
+            if (lh.onTurnEndSelf) {
+              for (const st of lh.onTurnEndSelf) pgApplyStatus(unit, st, unit, ctx, lh.name);
+            }
           }
         }
 
@@ -925,11 +2293,7 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
           for (const pt of unit.petTraits) {
             if (pt.id === 'HEALER') {
               const low = allies.filter(x => x.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-              if (low) {
-                const amt = Math.min(low.maxHp - low.hp, Math.round(1 + 0.2 * pt.lv));
-                low.hp += amt;
-                if (recordLog && amt > 0) log.push({ cls: 'pg-log-heal', text: `  🐾 Pet (Healer) heals ${low.label} for ${amt}.` });
-              }
+              if (low) pgHealUnit(unit, low, Math.round(1 + 0.2 * pt.lv), ctx, 'Pet: Healer');
             } else if (pt.id === 'REGENERATION') {
               const amt = Math.round(1 + 0.3 * pt.lv);
               for (const a of allies.filter(x => x.alive)) a.hp = Math.min(a.maxHp, a.hp + amt);
@@ -937,24 +2301,48 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
               const low = allies.filter(x => x.alive).sort((a, b) => a.hp - b.hp)[0];
               if (low) low.shield += Math.round(1 + 0.1 * pt.lv);
             } else if (pt.id === 'FIGHTER') {
-              const foe = pgPickTarget(unit, foes, 'random', rng);
+              const foe = pgPickSingleEnemy(unit, foes, 'random', rng);
               if (foe) {
                 const pd = Math.max(1, Math.round(1 + 0.5 * pt.lv));
                 foe.hp = Math.max(0, foe.hp - pd);
                 unit.dmgDealt += pd;
                 foe.dmgTaken += pd;
-                if (foe.hp <= 0) foe.alive = false;
+                if (foe.hp <= 0) { foe.alive = false; pgHandleUnitDeath(foe, unit, allies, foes, ctx); }
               }
             }
           }
         }
       }
 
-      // Decrement turn-based statuses
+      // End-of-turn FEEBLE_TETHER check
+      if (unit.alive && unit.statuses.FEEBLE_TETHER && unit.mana < 100) {
+        const loss = Math.max(1, Math.round(unit.maxHp * 0.1));
+        unit.hp = Math.max(1, unit.hp - loss);
+        unit.mana = Math.min(100, unit.mana + 10);
+        if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label}'s Feeble Tether trades ${loss} HP for +10 mana.` });
+      }
+
+      ctx.actedThisTurn.add(unit);
+      // Decrement turn-based statuses + THORNS (-1 stack/turn)
       for (const k of Object.keys(unit.statuses)) {
-        if (k === 'BLEED' || k === 'DEFENSIVE_STANCE') continue;
+        if (k === 'BLEED' || k === 'LEECH' || k === 'SLEEP' || k === 'DEFENSIVE_STANCE' || k === 'FALSE_LIFE' || k === 'FEEBLE_TETHER') continue;
+        if (k === 'THORNS') {
+          unit.statuses.THORNS.stacks -= 1;
+          if (unit.statuses.THORNS.stacks <= 0) {
+            delete unit.statuses.THORNS;
+            if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label}'s Thorns expired.` });
+          }
+          continue;
+        }
         unit.statuses[k].turns -= 1;
-        if (unit.statuses[k].turns <= 0) delete unit.statuses[k];
+        if (unit.statuses[k].turns <= 0 || (k === 'TAUNT' && (!unit.statuses[k].cause || !unit.statuses[k].cause.alive))) {
+          const origDur = unit.statuses[k].originalDuration || 1;
+          delete unit.statuses[k];
+          if (recordLog) log.push({ cls: 'pg-log-status', text: `  • ${unit.label}'s ${pgStatusLabel(k)} expired.` });
+          if (k === 'BLOODLUST' && unit.alive) {
+            pgApplyStatus(unit, { id: 'TIRED', turns: origDur, chance: 1.0 }, unit, ctx, 'Bloodlust end');
+          }
+        }
       }
     }
   }
@@ -974,8 +2362,8 @@ function pgSimulateFight(partySpecs, enemySpecs, opts = {}) {
     turns: turn,
     localDarkness,
     log,
-    heroes: heroes.map(u => ({ name: u.name, alive: u.alive, hp: u.hp, maxHp: u.maxHp, dmgDealt: u.dmgDealt, dmgTaken: u.dmgTaken, healingDone: u.healingDone })),
-    enemies: enemies.map(u => ({ name: u.label, alive: u.alive, hp: u.hp, maxHp: u.maxHp, dmgDealt: u.dmgDealt, dmgTaken: u.dmgTaken }))
+    heroes: heroes.map(pgSnapshotUnit),
+    enemies: enemies.map(pgSnapshotUnit)
   };
 }
 
@@ -1081,6 +2469,153 @@ function pgRenderDoctrinePickerHtml(slot, idx, maxSlots, budget, spent) {
   </div>`;
 }
 
+function pgRenderTraitOptionsHtml(slotType, selectedId) {
+  const data = pgGearTraitsData();
+  if (!data?.traits || !data?.traitOrder?.[slotType]) {
+    return `<option value="">— None —</option>`;
+  }
+  const ids = data.traitOrder[slotType];
+  const base = ids.filter(id => !data.traits[id]?.isPlus);
+  const plus = ids.filter(id => data.traits[id]?.isPlus);
+  const opt = id => {
+    const t = data.traits[id];
+    return `<option value="${esc(id)}" ${id === selectedId ? 'selected' : ''}>${esc(t.name)} (${esc(t.summary)})</option>`;
+  };
+  return `<option value="">— None —</option>
+    <optgroup label="Base Traits">${base.map(opt).join('')}</optgroup>
+    <optgroup label="Plus (+) Upgrades">${plus.map(opt).join('')}</optgroup>`;
+}
+
+function pgRenderGearSlotHtml(idx, field, label, itemId, disabled, emptyText) {
+  const it = itemId ? byId.item.get(itemId) : null;
+  const fx = it ? pgItemFx(it.id) : null;
+  const statsTxt = it ? pgFormatItemStatsLine(it) : '';
+  const effTxt = it ? (fx?.summary || (Array.isArray(it.effects) && it.effects.length ? it.effects.join('; ') : (it.description || ''))) : '';
+  const badge = fx?.mode === 'fallback'
+    ? ' <span class="pg-badge-fb" style="margin:0">Fallback</span>'
+    : (fx?.mode === 'scripted' ? ' <span class="pg-badge-ok" style="margin:0">✓</span>' : '');
+  const summaryHtml = it
+    ? `<div class="pg-gear-summary">${statsTxt ? `<b>${esc(statsTxt)}</b>` : ''}${statsTxt && effTxt ? ' • ' : ''}${esc(effTxt)}</div>`
+    : `<div class="pg-gear-summary"></div>`;
+  return `<div class="pg-field">
+    <label>${esc(label)}</label>
+    <div style="display:flex;gap:4px;align-items:stretch">
+      <button type="button" class="pg-gear-btn" data-open-gear="${idx}:${field}" ${disabled ? 'disabled' : ''}>
+        ${it?.sprite ? `<img src="${esc(it.sprite)}" alt="${esc(it.name)}" loading="lazy">` : ''}
+        <span class="pg-gear-btn-main"><span class="pg-gear-btn-name">${it ? esc(it.name) : esc(emptyText)}${badge}</span></span>
+        <span class="muted" style="font-size:10px;flex:none">▾</span>
+      </button>
+      ${it && !disabled ? `<button type="button" class="pg-gear-clear" data-clear-gear="${idx}:${field}" title="Unequip">✕</button>` : ''}
+    </div>
+    ${summaryHtml}
+  </div>`;
+}
+
+function pgRenderGearModalList(items, selectedId, filterText, emptyText) {
+  const q = String(filterText || '').trim().toLowerCase();
+  const clearOpt = `<button type="button" class="pg-gear-opt ${!selectedId ? 'selected' : ''}" data-pick-gear="">
+    <div class="pg-gear-opt-body">
+      <div class="pg-gear-opt-top"><b>${esc(emptyText)}</b></div>
+      <div class="pg-gear-opt-desc">Clear this equipment slot.</div>
+    </div>
+  </button>`;
+  const matched = [];
+  for (const it of items) {
+    const fx = pgItemFx(it.id);
+    const statsLine = pgFormatItemStatsLine(it);
+    const effLine = fx?.summary || (Array.isArray(it.effects) && it.effects.length ? it.effects.join('; ') : '');
+    const descLine = it.description || '';
+    if (q) {
+      const hay = `${it.name} ${it.id} ${it.slot || ''} ${statsLine} ${effLine} ${descLine}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    matched.push({ it, fx, statsLine, effLine, descLine });
+  }
+  const rows = matched.map(({ it, fx, statsLine, effLine, descLine }) => {
+    const badge = fx?.mode === 'fallback'
+      ? '<span class="pg-badge-fb" style="margin:0">MVP fallback</span>'
+      : (fx?.mode === 'scripted' ? '<span class="pg-badge-ok" style="margin:0">✓ Passive/Proc</span>' : '');
+    const descShow = effLine && descLine && effLine !== descLine
+      ? `${esc(effLine)} <span style="opacity:.75">— ${esc(descLine)}</span>`
+      : esc(effLine || descLine);
+    return `<button type="button" class="pg-gear-opt ${it.id === selectedId ? 'selected' : ''}" data-pick-gear="${esc(it.id)}">
+      ${it.sprite ? `<img src="${esc(it.sprite)}" alt="${esc(it.name)}" loading="lazy">` : ''}
+      <div class="pg-gear-opt-body">
+        <div class="pg-gear-opt-top"><b>${esc(it.name)}</b><span class="tag soft">${esc(it.slot || it.category)}</span>${badge}</div>
+        ${statsLine ? `<div class="pg-gear-opt-stats">${esc(statsLine)}</div>` : ''}
+        ${descShow ? `<div class="pg-gear-opt-desc">${descShow}</div>` : ''}
+      </div>
+    </button>`;
+  }).join('');
+  return (q ? '' : clearOpt) + (rows || `<div class="empty" style="padding:18px">No matching items for "${esc(filterText)}".</div>`);
+}
+
+function pgCloseGearPicker() {
+  pgGearPicker = null;
+  const el = document.getElementById('pg-gear-modal');
+  if (el) el.remove();
+}
+
+function pgOpenGearPicker(heroIdx, field) {
+  const slot = pgState?.heroes?.[heroIdx];
+  const hero = slot ? pgFindHero(slot.heroId) : null;
+  if (!slot || !hero) return;
+  const gear = pgFilterGear(hero);
+  const meta = field === 'weaponId' ? { label: `Weapon (${gear.wType})`, items: gear.weapons, empty: '— Unarmed —' }
+    : field === 'armorId' ? { label: `Armor (${gear.aType})`, items: gear.armors, empty: '— No Armor —' }
+    : { label: field === 'acc1Id' ? 'Accessory 1' : 'Accessory 2', items: gear.accessories, empty: '— None —' };
+
+  pgCloseGearPicker();
+  pgGearPicker = { heroIdx, field };
+
+  const wrap = document.createElement('div');
+  wrap.id = 'pg-gear-modal';
+  wrap.className = 'pg-modal-backdrop';
+  wrap.innerHTML = `<div class="pg-modal" role="dialog" aria-modal="true" aria-label="Pick ${esc(meta.label)}">
+    <div class="pg-modal-head">
+      <h4>Pick ${esc(meta.label)} — ${esc(hero.name)} <span class="muted" style="font-size:12px;font-weight:400">(${meta.items.length})</span></h4>
+      <button type="button" class="pg-btn" id="pg-gear-close">✕ Close</button>
+    </div>
+    <div class="pg-modal-search-wrap">
+      <input type="text" id="pg-gear-search" class="pg-modal-search" placeholder="Search by name, stat (CON, Crit, Dodge, LS…), or effect (Stun, Ablaze, Leech…)…" autocomplete="off">
+    </div>
+    <div class="pg-gear-list" id="pg-gear-list">
+      ${pgRenderGearModalList(meta.items, slot[field], '', meta.empty)}
+    </div>
+  </div>`;
+
+  const bindListClicks = () => {
+    wrap.querySelectorAll('[data-pick-gear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        slot[field] = btn.dataset.pickGear || '';
+        pgCloseGearPicker();
+        renderPlayground();
+      });
+    });
+  };
+  bindListClicks();
+
+  wrap.addEventListener('click', e => {
+    if (e.target === wrap) pgCloseGearPicker();
+  });
+  wrap.querySelector('#pg-gear-close').addEventListener('click', pgCloseGearPicker);
+  const searchEl = wrap.querySelector('#pg-gear-search');
+  searchEl.addEventListener('input', () => {
+    wrap.querySelector('#pg-gear-list').innerHTML = pgRenderGearModalList(meta.items, slot[field], searchEl.value, meta.empty);
+    bindListClicks();
+  });
+
+  if (!pgEscBound) {
+    pgEscBound = true;
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && pgGearPicker) pgCloseGearPicker();
+    });
+  }
+
+  document.body.appendChild(wrap);
+  setTimeout(() => searchEl.focus(), 10);
+}
+
 function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const hero = pgFindHero(slot.heroId);
   const gear = pgFilterGear(hero);
@@ -1097,6 +2632,12 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
   const docSpent = pgDoctrineSpent(slot, maxDocSlots);
   const d1 = slot.doctrines?.[0]?.id || '';
   const d2 = slot.doctrines?.[1]?.id || '';
+  const fixedTraits = pgHiddenFixedTraits(hero);
+  const ht1 = pgTraitById(fixedTraits ? fixedTraits.common : slot.trait1);
+  const ht2 = pgTraitById(fixedTraits ? fixedTraits.rare : slot.trait2);
+  const traitSummaryParts = [];
+  if (ht1) traitSummaryParts.push(`<b>${esc(ht1.name)}:</b> ${esc(ht1.summary)}`);
+  if (ht2) traitSummaryParts.push(`<b>${esc(ht2.name)}:</b> ${esc(ht2.summary)}`);
 
   return `<div class="pg-slot" data-hslot="${idx}">
     <div class="pg-slot-head">
@@ -1124,35 +2665,26 @@ function pgRenderHeroSlotHtml(slot, idx, eligibleHeroes) {
     </div>
     <div class="pg-row">
       <div class="pg-field">
-        <label>Weapon (${esc(gear.wType)})</label>
-        <select data-hfield="weaponId" data-idx="${idx}" ${gear.weapons.length ? '' : 'disabled'}>
-          <option value="">— Unarmed —</option>
-          ${gear.weapons.map(w => `<option value="${esc(w.id)}" ${w.id === slot.weaponId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
-        </select>
+        <label>Trait 1 (Primary)${fixedTraits ? ' <span class="tag gold" style="padding:1px 5px;font-size:9px">Fixed</span>' : ''}</label>
+        ${fixedTraits
+          ? `<select disabled><option>${esc(ht1 ? `${ht1.name} (${ht1.summary})` : '— None —')}</option></select>`
+          : `<select data-hfield="trait1" data-idx="${idx}">${pgRenderTraitOptionsHtml('common', slot.trait1)}</select>`}
       </div>
       <div class="pg-field">
-        <label>Armor (${esc(gear.aType)})</label>
-        <select data-hfield="armorId" data-idx="${idx}" ${gear.armors.length ? '' : 'disabled'}>
-          <option value="">— No Armor —</option>
-          ${gear.armors.map(a => `<option value="${esc(a.id)}" ${a.id === slot.armorId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-        </select>
+        <label>Trait 2 (Secondary)${fixedTraits ? ' <span class="tag gold" style="padding:1px 5px;font-size:9px">Fixed</span>' : ''}</label>
+        ${fixedTraits
+          ? `<select disabled><option>${esc(ht2 ? `${ht2.name} (${ht2.summary})` : '— None —')}</option></select>`
+          : `<select data-hfield="trait2" data-idx="${idx}">${pgRenderTraitOptionsHtml('rare', slot.trait2)}</select>`}
       </div>
     </div>
+    ${traitSummaryParts.length ? `<div class="pg-trait-summary">${traitSummaryParts.join(' &nbsp;•&nbsp; ')}</div>` : ''}
     <div class="pg-row">
-      <div class="pg-field">
-        <label>Accessory 1</label>
-        <select data-hfield="acc1Id" data-idx="${idx}" ${gear.accSlots >= 1 ? '' : 'disabled'}>
-          <option value="">— None —</option>
-          ${gear.accessories.map(a => `<option value="${esc(a.id)}" ${a.id === slot.acc1Id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="pg-field">
-        <label>Accessory 2 ${gear.accSlots < 2 ? '(Locked)' : ''}</label>
-        <select data-hfield="acc2Id" data-idx="${idx}" ${gear.accSlots >= 2 ? '' : 'disabled'}>
-          <option value="">— None —</option>
-          ${gear.accessories.map(a => `<option value="${esc(a.id)}" ${a.id === slot.acc2Id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-        </select>
-      </div>
+      ${pgRenderGearSlotHtml(idx, 'weaponId', `Weapon (${gear.wType})`, slot.weaponId, !gear.weapons.length, '— Unarmed —')}
+      ${pgRenderGearSlotHtml(idx, 'armorId', `Armor (${gear.aType})`, slot.armorId, !gear.armors.length, '— No Armor —')}
+    </div>
+    <div class="pg-row">
+      ${pgRenderGearSlotHtml(idx, 'acc1Id', 'Accessory 1', slot.acc1Id, gear.accSlots < 1, '— None —')}
+      ${pgRenderGearSlotHtml(idx, 'acc2Id', `Accessory 2${gear.accSlots < 2 ? ' (Locked)' : ''}`, slot.acc2Id, gear.accSlots < 2, '— None —')}
     </div>
     <div class="pg-row">
       <div class="pg-field">
@@ -1218,9 +2750,54 @@ function pgRenderStatCardHtml(st, avgEnemy) {
       <div class="pg-mini"><span>Phys / Mag EHP</span><b>${st.physEhp.toLocaleString()} / ${st.magEhp.toLocaleString()}</b></div>
     </div>
     <div style="margin-top:7px">
-      ${st.activeMeta?.scripted ? `<span class="pg-badge-ok">✓ Scripted: ${esc(st.activeMeta.name)}</span>` : ''}
+      ${st.trait1 ? `<span class="pg-badge-ok">✓ ${esc(st.trait1.name)}</span>` : ''}
+      ${st.trait2 ? `<span class="pg-badge-ok">✓ ${esc(st.trait2.name)}</span>` : ''}
+      ${st.activeMeta?.scripted ? `<span class="pg-badge-ok">✓ Active: ${esc(st.activeMeta.name)}</span>` : ''}
+      ${st.passiveMeta && st.passiveMeta.mode !== 'fallback' ? `<span class="pg-badge-ok">✓ Passive: ${esc(st.passiveMeta.name)}</span>` : ''}
+      ${(st.scriptedItems || []).map(n => `<span class="pg-badge-ok">✓ Item: ${esc(n)}</span>`).join('')}
       ${st.fallbacks.map(f => `<span class="pg-badge-fb">MVP fallback: ${esc(f)}</span>`).join('')}
     </div>
+  </div>`;
+}
+
+function pgRenderStatusPillsHtml(unit) {
+  const active = unit.statuses || {};
+  const applied = unit.appliedStatuses || {};
+  const activeKeys = Object.keys(active);
+  const histKeys = Object.keys(applied).filter(k => !active[k]);
+  if (!activeKeys.length && !histKeys.length) {
+    return `<span class="muted" style="font-size:10px">No status effects</span>`;
+  }
+  const makePill = (id, text, isHist) => {
+    const info = pgStatusInfo(id);
+    const cls = `pg-status-pill ${info.negative ? 'neg' : 'pos'} ${isHist ? 'hist' : ''}`;
+    const icon = info.sprite ? `<img src="${esc(info.sprite)}" alt="${esc(info.name || id)}" loading="lazy">` : '';
+    const title = `${info.name || id}${info.description ? ' — ' + info.description : ''}`;
+    return `<span class="${cls}" title="${esc(title)}">${icon}<span>${esc(text)}</span></span>`;
+  };
+  const activeHtml = activeKeys.map(k => {
+    const v = active[k];
+    const lbl = pgStatusLabel(k);
+    const suffix = v.stacks !== undefined ? ` ×${v.stacks}` : (v.turns >= 900 ? '' : ` ${v.turns}t`);
+    return makePill(k, `${lbl}${suffix}`, false);
+  }).join('');
+  const histHtml = histKeys.map(k => {
+    const info = pgStatusInfo(k);
+    const suffix = info.stackable ? ` ×${applied[k]}` : ` (${applied[k]}×)`;
+    return makePill(k, `${pgStatusLabel(k)}${suffix}`, true);
+  }).join('');
+  return activeHtml + histHtml;
+}
+
+function pgRenderBattleUnitCard(u, isEnemy) {
+  const pct = u.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((u.hp / u.maxHp) * 100))) : 0;
+  return `<div class="pg-unit-card ${u.alive ? '' : 'dead'}">
+    <div class="pg-unit-top">
+      <div class="pg-unit-name">${u.sprite ? imgTag(u.sprite, u.name, 'thumb-sm') : ''}<span>${esc(u.name)}</span>${u.alive ? '' : '<span class="tag boss">KO</span>'}${u.shield > 0 ? `<span class="tag soft">🛡 ${u.shield}</span>` : ''}</div>
+      <span class="muted" style="font-size:11px;white-space:nowrap">${u.hp.toLocaleString()} / ${u.maxHp.toLocaleString()} HP</span>
+    </div>
+    <div class="pg-hp-bar"><div class="pg-hp-fill ${isEnemy ? 'enemy' : ''} ${u.alive ? '' : 'dead'}" style="width:${pct}%"></div></div>
+    <div class="pg-status-row">${pgRenderStatusPillsHtml(u)}</div>
   </div>`;
 }
 
@@ -1233,7 +2810,12 @@ function pgRenderResultsHtml() {
   let html = '';
   if (b) {
     html += `<div class="pg-card" style="margin-top:14px">
-      <h3>100x Batch Simulation Summary <span class="tag ${b.winRate >= 50 ? '' : 'boss'}">${b.winRate.toFixed(1)}% Win Rate</span></h3>
+      <h3>100x Batch Simulation Summary
+        <span style="display:flex;gap:7px;align-items:center">
+          <span class="tag ${b.winRate >= 50 ? '' : 'boss'}">${b.winRate.toFixed(1)}% Win Rate</span>
+          ${!s ? '<button class="pg-btn danger" id="pg-clear-log">🧹 Clear Log</button>' : ''}
+        </span>
+      </h3>
       <div class="pg-summary">
         <div class="stat"><b>${b.wins} / ${b.losses} / ${b.draws}</b><span>WIN / LOSS / DRAW</span></div>
         <div class="stat"><b>${b.avgTurns.toFixed(1)}</b><span>AVG TURNS</span></div>
@@ -1248,7 +2830,22 @@ function pgRenderResultsHtml() {
   }
   if (s) {
     html += `<div class="pg-card" style="margin-top:14px">
-      <h3>1x Turn-by-Turn Combat Log <span class="tag ${s.winner === 'party' ? '' : 'boss'}">${s.winner.toUpperCase()} (${s.turns} turns)</span></h3>
+      <h3>1x Turn-by-Turn Combat Log
+        <span style="display:flex;gap:7px;align-items:center">
+          <span class="tag ${s.winner === 'party' ? '' : 'boss'}">${s.winner.toUpperCase()} (${s.turns} turns)</span>
+          <button class="pg-btn danger" id="pg-clear-log">🧹 Clear Log</button>
+        </span>
+      </h3>
+      <div class="pg-battle-units">
+        <div>
+          <div class="pg-unit-group-title">Party Status Effects <span class="muted" style="font-weight:400">(solid = active, dashed = applied)</span></div>
+          ${s.heroes.map(u => pgRenderBattleUnitCard(u, false)).join('')}
+        </div>
+        <div>
+          <div class="pg-unit-group-title">Enemy Status Effects</div>
+          ${s.enemies.map(u => pgRenderBattleUnitCard(u, true)).join('')}
+        </div>
+      </div>
       <div class="pg-log">${s.log.map(l => `<div class="pg-log-line ${l.cls || ''}">${esc(l.text)}</div>`).join('')}</div>
     </div>`;
   }
@@ -1291,7 +2888,10 @@ function renderPlayground() {
         <h2>⚔ Build &amp; Combat Playground</h2>
         <p>Endgame T9/T10 stat calculator &amp; deterministic LunaV2.1 combat simulator MVP. ${spoilerNote}</p>
       </div>
-      <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+        ${pgState.saveMsg ? `<span class="pg-toast">${esc(pgState.saveMsg)}</span>` : ''}
+        <button class="pg-btn primary" id="pg-save-setup">💾 Save Setup</button>
+        <button class="pg-btn danger" id="pg-clear-saved">${pgHasSavedSetup() ? '↺ Clear Saved / Reset' : '↺ Reset'}</button>
         <button class="pg-btn" id="pg-toggle-io">⇅ Import / Export Build</button>
       </div>
     </div>
@@ -1417,6 +3017,21 @@ function pgBindEvents(heroSpecs, enemySpecs) {
         slot[field] = el.value;
       }
       renderPlayground();
+    });
+  });
+
+  document.querySelectorAll('[data-open-gear]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [idxStr, field] = btn.dataset.openGear.split(':');
+      pgOpenGearPicker(Number(idxStr), field);
+    });
+  });
+
+  document.querySelectorAll('[data-clear-gear]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [idxStr, field] = btn.dataset.clearGear.split(':');
+      const slot = pgState.heroes[Number(idxStr)];
+      if (slot) { slot[field] = ''; renderPlayground(); }
     });
   });
 
@@ -1554,6 +3169,30 @@ function pgBindEvents(heroSpecs, enemySpecs) {
   if (run100) run100.addEventListener('click', () => {
     pgState.seed = Number($('pg-seed')?.value) || 1337;
     pgState.lastBatch = pgSimulateBatch(heroSpecs, enemySpecs, { seed: pgState.seed, darkness: pgState.darkness, runs: 100 });
+    renderPlayground();
+  });
+
+  const saveBtn = $('pg-save-setup');
+  if (saveBtn) saveBtn.addEventListener('click', () => {
+    pgState.seed = Number($('pg-seed')?.value) || pgState.seed || 1337;
+    const ok = pgSaveSetupToStorage();
+    pgState.saveMsg = ok ? 'Setup saved to browser!' : 'Failed to save (storage full/blocked).';
+    renderPlayground();
+  });
+
+  const clearSavedBtn = $('pg-clear-saved');
+  if (clearSavedBtn) clearSavedBtn.addEventListener('click', () => {
+    pgClearSavedSetup();
+    pgState = null;
+    pgInitState();
+    pgState.saveMsg = 'Cleared saved setup & reset.';
+    renderPlayground();
+  });
+
+  const clearLogBtn = $('pg-clear-log');
+  if (clearLogBtn) clearLogBtn.addEventListener('click', () => {
+    pgState.lastSingle = null;
+    pgState.lastBatch = null;
     renderPlayground();
   });
 
