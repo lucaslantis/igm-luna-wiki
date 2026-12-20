@@ -203,7 +203,7 @@ footer a.footer-link:hover{color:#fff}
 </div>
 <script>
 let db=null,catalog=[],query='',activeFilter='All',activeSubFilter='All',lastListPage='changelog';
-let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false,changelogTab='wiki';
+let selectedBranch='Footman',heroSearch='',expandedNodes=null,showAllSkills=false,changelogTab='wiki',changelogMd='';
 const BRANCH_ORDER=['Footman','Apprentice','Archer','Rogue','Outlander'];
 const ITEM_TAB_ORDER=['Weapon','Armor','Accessory','Consumable','Evo Vial','Material'];
 const CONSUMABLE_CATS=new Set(['Food','Potion','Egg','Consumable']);
@@ -1448,18 +1448,58 @@ function renderGlobalSearch(qStr){
     ${footer}`;
 }
 
+function fmtMdInline(s){
+  return esc(s)
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+    .replace(/`([^`]+)`/g,'<code style="background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:.92em;color:#ffd5dd">$1</code>');
+}
+
+function parseChangelogUpdates(md){
+  if(!md)return {latestVer:'V1.0',updates:[]};
+  const sections=md.split(/^##\s+/m).slice(1);
+  const updates=[];
+  let latestVer='V1.0';
+  for(const raw of sections){
+    const lines=raw.trim().split(/\r?\n/);
+    const heading=(lines[0]||'').trim();
+    if(!heading)continue;
+    const vm=heading.match(/\((v[0-9.]+)\)/i);
+    const ver=vm?vm[1].toUpperCase():'';
+    if(ver&&latestVer==='V1.0')latestVer=ver;
+    if(/^First Release/i.test(heading))break;
+    const title=heading.replace(/^Update\s*\([^)]+\)\s*[—–-]\s*/i,'').trim()||heading;
+    const bullets=lines.slice(1).map(l=>l.trim()).filter(l=>l.startsWith('- ')).map(l=>l.slice(2).trim());
+    if(bullets.length)updates.push({ver:ver||'UPDATE',title,bullets});
+  }
+  return {latestVer,updates};
+}
+
 function renderChangelogView(){
   setActiveNav('changelog');
   lastListPage='changelog';
+  const {latestVer,updates}=parseChangelogUpdates(changelogMd);
   const tabsHtml=`<div class="pills">
     <button class="pill${changelogTab==='wiki'?' active':''}" data-cltab="wiki">Wiki Changelog</button>
     <button class="pill${changelogTab==='game'?' active':''}" data-cltab="game">Game Changelog</button>
   </div>`;
 
-  const wikiHtml=`
+  const updatesHtml=updates.map((u,idx)=>`
     <div class="panel" style="margin-bottom:14px">
       <div class="tags-row" style="margin-top:0">
-        <span class="tag gold">FIRST RELEASE • V1.0</span>
+        <span class="tag${idx===0?' gold':' soft'}">${idx===0?'LATEST • ':''}${esc(u.ver)}</span>
+        <span class="tag soft">LUNAV2.1 WIKI UPDATE</span>
+      </div>
+      <h3 style="font:600 20px Georgia,serif;margin:8px 0 10px;color:#fff2f4">${esc(u.title)}</h3>
+      <ul style="margin:0;padding-left:18px;color:#e5d2d8;line-height:1.58">
+        ${u.bullets.map(b=>`<li style="margin-bottom:6px">${fmtMdInline(b)}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  const wikiHtml=`
+    ${updatesHtml}
+    <div class="panel" style="margin-bottom:14px">
+      <div class="tags-row" style="margin-top:0">
+        <span class="tag${updates.length?' soft':' gold'}">FIRST RELEASE • V1.0</span>
         <span class="tag soft">LUNAV2.1 EXPANSION</span>
       </div>
       <h3 style="font:600 22px Georgia,serif;margin:8px 0 6px;color:#fff2f4">What’s New vs. Miku’s Legacy Wiki</h3>
@@ -1511,7 +1551,7 @@ function renderChangelogView(){
     </div>`;
 
   $('main').innerHTML=`
-    <div class="head"><div><h2>Changelog</h2><p>Wiki release highlights and LunaV2.1 game patch notes.</p></div><span class="tag">V1.0 RELEASE</span></div>
+    <div class="head"><div><h2>Changelog</h2><p>Wiki release highlights and LunaV2.1 game patch notes.</p></div><span class="tag">${esc(latestVer)} RELEASE</span></div>
     ${tabsHtml}
     ${changelogTab==='wiki'?wikiHtml:gameHtml}
     ${footer}`;
@@ -1546,13 +1586,15 @@ function renderFromHash(){
 
 async function load(){
   try{
-    [db,catalog]=await Promise.all([
+    [db,catalog,changelogMd]=await Promise.all([
       fetch('compendium.json').then(r=>r.json()),
-      fetch('catalog.json').then(r=>r.json())
+      fetch('catalog.json').then(r=>r.json()),
+      fetch('CHANGELOG.md').then(r=>r.ok?r.text():'').catch(()=>'')
     ]);
   }catch(e){
     db={heroes:[],hiddenHeroes:[],pets:[],items:[],enemies:[],recipes:[],dungeons:[]};
     catalog=[];
+    changelogMd='';
   }
   indexData();
   renderFromHash();
