@@ -1,11 +1,6 @@
 # Local workflow, scripts, and backups (excluded from public repo)
 backup/
 scratch/
-GEMINI.md
-STATE.md
-CODE_MAP.md
-.antigravityignore
-.geminiignore
 .handoffs/
 
 # Python caches & temp files
