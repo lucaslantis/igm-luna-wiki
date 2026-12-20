@@ -41,3 +41,4 @@ python -m py_compile scripts/*.py
 - **Web App:** `index.html` (loads `compendium.json` and `catalog.json`)
 - **PWA Offline Layer:** `manifest.webmanifest`, `sw.js`
 - **Repo Indexer:** `scripts/map_repo.py` -> `CODE_MAP.md`
+- Continuity files (GEMINI.md, STATE.md, CODE_MAP.md, scripts/map_repo.py) are intentionally tracked and pushed to GitHub for mobile reading—do not add them to .gitignore or .git/info/exclude.
