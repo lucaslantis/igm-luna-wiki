@@ -794,11 +794,27 @@ function itemChip(itemId,name,sub){
   return `<a class="chip" href="#item/${encodeURIComponent(itemId)}">${imgTag(img,name||itemId,'thumb-sm')}<div><b>${esc(name||it?.name||itemId)}</b>${sub?`<br><small>${esc(sub)}</small>`:''}</div></a>`;
 }
 
+function cleanDropNote(note){
+  if(!note)return '';
+  const parts=String(note).split(';').map(s=>s.trim()).filter(Boolean).map(p=>{
+    if(/^weight\s+\d+\s*\/\s*\d+$/i.test(p))return '';
+    let s=p.replace(/^rollDrops\s*:\s*/i,'')
+           .replace(/\s*\(\s*\d+\s*\/\s*\d+\s*,\s*rollDrops\s*\)/ig,'')
+           .replace(/\s*\(\s*rollDrops\s*\)/ig,'')
+           .replace(/,?\s*rollDrops\b/ig,'')
+           .replace(/\s{2,}/g,' ').trim();
+    if(!s)return '';
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }).filter(Boolean);
+  return parts.join(' • ');
+}
+
 function getDirectDropInfo(itemId){
   const it=byId.item.get(itemId);
   const dungeonMap=new Map();
   const droppedByMonsters=[];
   const directAreaDrops=[];
+  const otherSources=[];
   const ensureDg=(dgId,fallbackName,fallbackType)=>{
     if(!dgId)return null;
     if(!dungeonMap.has(dgId)){
@@ -818,6 +834,7 @@ function getDirectDropInfo(itemId){
         chance:d.chance,
         minQty:d.minQty,
         maxQty:d.maxQty,
+        note:d.note||'',
         locations:locs
       });
       for(const l of locs){
@@ -828,6 +845,8 @@ function getDirectDropInfo(itemId){
       directAreaDrops.push(d);
       const rec=ensureDg(d.dungeonId,d.dungeonName,d.sourceType==='raid'?'Raid':'Dungeon');
       if(rec)rec.direct=true;
+    }else if(d.sourceType==='starterPack'||d.sourceType==='redeemCode'||d.sourceType==='iap'||d.sourceName){
+      otherSources.push(d);
     }
   }
   for(const dg of (db?.dungeons||[])){
@@ -837,7 +856,7 @@ function getDirectDropInfo(itemId){
     }
   }
   const directDungeons=Array.from(dungeonMap.values()).sort((a,b)=>(a.dungeon.order??999)-(b.dungeon.order??999)||String(a.dungeon.name||'').localeCompare(String(b.dungeon.name||'')));
-  return {directDungeons,droppedByMonsters,directAreaDrops};
+  return {directDungeons,droppedByMonsters,directAreaDrops,otherSources};
 }
 
 function resolveItemSources(itemId){
@@ -960,17 +979,24 @@ function renderItemDetail(id){
       <div class="chiplist">${it.usedIn.map(u=>itemChip(u.outputItemId,u.outputName,`Needs ${u.qtyNeeded}×`)).join('')}</div>
     </div>`:'';
 
-  const totalDropRows=src.droppedByMonsters.length+src.directAreaDrops.length;
+  const otherBadgeMeta={
+    starterPack:{label:'STARTER PACK',cls:'gold'},
+    redeemCode:{label:'REDEEM CODE',cls:'soft'},
+    iap:{label:'SHOP IAP',cls:'gold'}
+  };
+  const totalDropRows=src.droppedByMonsters.length+src.directAreaDrops.length+src.otherSources.length;
+  const dropSectionTitle=src.otherSources.length?'Sources':'Dropped By';
   const droppedHtml=totalDropRows?`
-    <div class="section"><h3>♟ Dropped By (${totalDropRows} ${totalDropRows===1?'Source':'Sources'})</h3>
-      <div class="tablewrap"><table><thead><tr><th>Source</th><th>Drop Rate</th><th>Qty</th><th>Locations</th></tr></thead><tbody>
+    <div class="section"><h3>♟ ${dropSectionTitle} (${totalDropRows} ${totalDropRows===1?'Source':'Sources'})</h3>
+      <div class="tablewrap"><table><thead><tr><th>Source</th><th>Drop Rate</th><th>Qty</th><th>Locations / Notes</th></tr></thead><tbody>
         ${src.droppedByMonsters.map(d=>{
           const en=byId.enemy.get(d.enemyId);
           const eImg=imageFor(en||{id:d.enemyId,name:d.enemyName},'enemy');
+          const hint=cleanDropNote(d.note);
           const locs=(d.locations||[]).map(l=>`<a class="locbadge" href="#dungeon/${encodeURIComponent(l.dungeonId)}">${esc(l.name)} <span class="muted">(${esc(l.type)})</span>${epicBadgeSm(l.dungeonId)}</a>`).join('')||'<span class="muted">—</span>';
           return `<tr>
             <td><a class="chip" href="#enemy/${encodeURIComponent(d.enemyId)}" style="padding:5px 9px">${imgTag(eImg,d.enemyName,'thumb-sm')}<div><b>${esc(d.enemyName)}</b>${d.isBoss?' <span class="tag boss">BOSS</span>':''}</div></a></td>
-            <td><b>${esc(fmtPct(d.chance))}</b></td>
+            <td><b>${esc(fmtPct(d.chance))}</b>${hint?`<br><small class="muted">${esc(hint)}</small>`:''}</td>
             <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
             <td>${locs}</td>
           </tr>`;
@@ -983,6 +1009,15 @@ function renderItemDetail(id){
             <td><b>${esc(fmtPct(d.chance))}</b></td>
             <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
             <td class="muted">${esc(d.note||'Direct drop')}</td>
+          </tr>`;
+        }).join('')}
+        ${src.otherSources.map(d=>{
+          const meta=otherBadgeMeta[d.sourceType]||{label:String(d.sourceType||'SOURCE').toUpperCase(),cls:'soft'};
+          return `<tr>
+            <td><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${esc(d.sourceName||meta.label)}</b> <span class="tag ${meta.cls}">${esc(meta.label)}</span></div></td>
+            <td><b>${esc(d.chance===1.0?'Guaranteed':fmtPct(d.chance))}</b></td>
+            <td>${esc(fmtQty(d.minQty,d.maxQty))}</td>
+            <td class="muted">${esc(d.note||'Special source')}</td>
           </tr>`;
         }).join('')}
       </tbody></table></div>

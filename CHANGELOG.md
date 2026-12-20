@@ -7,6 +7,13 @@
 
 ---
 
+## Update (v1.0.2) — Missing Drops, Promotion Rune & Shop Sources
+- **Complete Promotion Rune Sources:** Updated **Promotion Rune** to list all 4 ways to get it: **Cthulhu, The Great Old One** (`100.0%`, 2× in **Sorrowful Seas**), **Yaldabaoth, The Demiurge** (`100.0%`, 1× in **Church of the False God**), **Father Dagon** (`10.0%`, 1× in **The Sunken Monolith**), and the **Free Starter Pack** (1× one-time claim in Shop).
+- **Accurate Boss Drop Rates & Missing Drops Added:** Fixed guaranteed and independent boss drops for **Cthulhu**, **Father Dagon** (**Dagon's Essence** 1–3× at 75.0%), **Legate Hadrian** (**Evo-21 Vial** and **Evo-23 Vial** both 100.0%), and **Smoldering Titan** (**Infernite** 100.0%, **Fiery Core** 12.5%). Added missing **Metropolis bathed in Yellow** boss drops (**Unobtainium**, **Keeper's Skull**, **Hand Grenade**, **Man Eater**) and **Snake Pits** serpent drops (**Serpent Scales**, **Serpent Meat**).
+- **Boss Labels & Non-Drop Sources:** Marked **Cthulhu** and **Father Dagon** as bosses on their raid pages, and added clean **STARTER PACK**, **REDEEM CODE**, and **SHOP IAP** source badges for items such as **Evo-23 Vial**, **Intercession**, **Dreamcatcher**, and **Serpent Staff**.
+
+---
+
 ## Update (v1.0.1) — Church of the False God Epic Raid Roster & Drops
 - **Church of the False God Epic Raid Completed:** Added all 8 Gnostic foes—5 Wave 1 Heralds (**Herald Yao**, **Herald Athoth**, **Herald Eloaios**, **Herald Astaphaios**, **Herald Adonin**) and 3 Wave 2 bosses (**Herald Sabbataios**, **Herald Sabaoth**, and **Yaldabaoth, The Demiurge**)—to the raid page and Bestiary.
 - **Guaranteed Gnostic Drops Linked:** Wired all 8 guaranteed 100% drops (**Serpent Fleece**, **Serpent Wraps**, **Serpent Maw**, **Serpent Eye**, **Serpent Scales**, **Serpent Flame**, **Serpent Tongue**, and **Promotion Scroll**) across the raid page, monster entries, and item pages.
