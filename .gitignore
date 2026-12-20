@@ -1,7 +1,6 @@
 # Local workflow, scripts, and backups (excluded from public repo)
 backup/
 scratch/
-scripts/
 GEMINI.md
 STATE.md
 CODE_MAP.md

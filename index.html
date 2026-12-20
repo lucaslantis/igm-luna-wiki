@@ -198,6 +198,8 @@ footer a.footer-link:hover{color:#fff}
     <button class="navbtn" data-page="doctrines"><span>❖ Doctrines</span><span class="navcnt" id="cnt-doctrines">–</span></button>
     <button class="navbtn" data-page="achievements"><span>★ Achievements</span><span class="navcnt" id="cnt-achievements">–</span></button>
     <button class="navbtn" data-page="statuses"><span>⚡ Status Effects</span><span class="navcnt" id="cnt-statuses">–</span></button>
+    <div class="navlabel">SANDBOX</div>
+    <button class="navbtn" data-page="playground"><span>⚔ Playground</span><span class="navcnt">SIM</span></button>
   </nav>
   <main id="main"><div class="empty">Loading LunaV2.1 database…</div></main>
 </div>
@@ -1579,6 +1581,7 @@ function renderFromHash(){
   const page=raw||'changelog';
   if(page==='changelog'||page==='home'||page==='overview'){renderChangelogView();}
   else if(page==='hidden'||page==='hidden-heroes'){selectedBranch='__hidden__';renderHeroesTree();}
+  else if(page==='playground'&&typeof renderPlayground==='function'){renderPlayground();}
   else if(['areas','enemies','heroes','items','recipes','pets','doctrines','achievements','statuses'].includes(page)){renderList(page);}
   else{renderChangelogView();}
   window.scrollTo(0,0);
@@ -1611,5 +1614,4 @@ $('globalSearch').addEventListener('input',e=>{
   const val=e.target.value;
   if(!val.trim()){renderFromHash();}else{renderGlobalSearch(val);}
 });
-load();
-</script></body></html>
+</script><script src="playground.js"></script><script>load();</script></body></html>

@@ -7,6 +7,14 @@
 
 ---
 
+## Update (v1.0.4) — Endgame Build Planner, Doctrine Picker & Combat Playground
+- **New Playground Sandbox:** Added an interactive **Playground** tab where you can assemble a party of 1–4 endgame heroes (**Tier 9** & **Tier 10** classes, plus **Hidden Heroes** once unlocked) and test them against 1–4 enemies or any **Dungeon / Raid** wave preset with adjustable Darkness.
+- **Interactive Doctrine Skill-Point Picker & Dual Doctrines:** Allocate Doctrine points directly across individual Doctrine abilities (`+`/`−`, **Max Preset**, and **Reset**) using your hero's real level-based point budget. **Tier 10** classes and **Lv.50+ Hidden Heroes** unlock **2 distinct Doctrine slots** sharing the same point pool, while **Tier 9** and lower-level Hidden Heroes use 1 slot.
+- **Live Stat & EHP Calculator:** Equip class-compatible weapons, armor, accessories, and pets (with trait level scaling) alongside level and ascension sliders to inspect exact HP, physical/magic damage ranges, PDef/MDef mitigation, Crit, Dodge/Hit, Mana/turn, Threat, and Physical/Magic EHP in real time.
+- **Combat Simulator & Shareable Builds:** Run **1× Turn-by-Turn Combat Logs** and **100× Batch Win-Rate Simulations** (showing win %, average turns, damage dealt/taken, and per-hero survival %), and share or load party setups via **Import / Export Build**. Any unique skills or passives not yet individually modeled are clearly badged in the stat sheet and combat log.
+
+---
+
 ## Update (v1.0.3) — Accurate Drop Rates, Multi-Qty Tiers & Metropolis Drops
 - **True Drop-Table Odds (Out of 1,000):** Recalculated all 175 monster drop tables using the game's real fixed 1,000-point cumulative roll instead of re-normalizing totals to 100%, correcting inflated percentages (such as **Stone Shaman**'s **Kindlequartz** from `100.0%` to `0.4%`) and showing exact sub-1% rates (e.g., `0.125%`, `0.05%`, `0.01%`).
 - **Split Multi-Quantity Drop Tiers:** Monsters that drop the same item at multiple stack sizes—such as **Slime**, **Slime King**, **Electric/Fire/Frozen/Void Slime**, and **Dreamwrought Swarm**—now list each quantity tier separately with its true chance (e.g., `1×`, `2×`, `3×` instead of a merged range).
